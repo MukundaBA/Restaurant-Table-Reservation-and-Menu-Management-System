@@ -54,6 +54,24 @@ ng e2e
 
 Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
+## Reservation management
+
+The reservation screens call the Spring Boot API directly. Start the backend on port `8081`
+and serve Angular at `http://localhost:4200`, which is the CORS origin configured by the
+backend. The API base URL is defined in `src/environments/environment.ts`.
+
+| UI operation          | Backend endpoint                                                |
+| ---------------------- | --------------------------------------------------------------- |
+| List and view reservations | `GET /api/reservations`, `GET /api/reservations/{id}`       |
+| Create and edit        | `POST /api/reservations`, `PUT /api/reservations/{id}`          |
+| Find available tables  | `GET /api/reservations/availability`                            |
+| Cancel                 | `POST /api/reservations/{id}/cancel`                             |
+| Check in               | `POST /api/reservations/{id}/check-in`                           |
+
+Cancellation and check-in use their dedicated workflow endpoints. Create and edit requests
+send customer and dining table IDs; the backend remains authoritative for table capacity,
+booking conflicts, reservation status, and time validation.
+
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

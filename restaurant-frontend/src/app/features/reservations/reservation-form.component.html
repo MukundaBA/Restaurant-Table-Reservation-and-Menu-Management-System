@@ -1,0 +1,230 @@
+<div class="rm-page-header">
+  <div>
+    <h1 class="rm-page-title">{{ isEditMode ? 'Edit Reservation' : 'New Reservation' }}</h1>
+    <p class="rm-page-subtitle">
+      {{
+        isEditMode
+          ? 'Update booking details and check the table schedule'
+          : 'Choose a guest, booking time, and available table'
+      }}
+    </p>
+  </div>
+  <a routerLink="/reservations" class="btn btn-light border">
+    <i class="bi bi-arrow-left me-1"></i>Back to Reservations
+  </a>
+</div>
+
+<app-error-banner
+  title="Unable to save reservation"
+  [message]="errorMessage"
+  [validationErrors]="serverErrors"
+></app-error-banner>
+
+@if (loading) {
+  <div class="rm-card">
+    <app-loading-spinner message="Loading reservation details..."></app-loading-spinner>
+  </div>
+} @else if (isEditMode && existingReservation?.status === 'CANCELLED') {
+  <div class="rm-card p-4">
+    <div class="alert alert-warning mb-3">
+      This reservation is cancelled and cannot be edited.
+    </div>
+    <a [routerLink]="['/reservations', reservationId]" class="btn btn-light border">
+      View reservation
+    </a>
+  </div>
+} @else {
+  <div class="rm-card p-4">
+    @if (customers.length === 0) {
+      <div class="alert alert-warning">
+        No customers are registered yet. Register a customer before creating a reservation.
+        <a routerLink="/customers/new" class="alert-link ms-1">Register customer</a>
+      </div>
+    }
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <label for="customerId" class="form-label required">Customer</label>
+          <select
+            id="customerId"
+            class="form-select"
+            [class.is-invalid]="fieldInvalid('customerId')"
+            formControlName="customerId"
+          >
+            <option value="">Select a customer</option>
+            @for (customer of customers; track customer.customerId) {
+              <option [ngValue]="customer.customerId">
+                {{ customer.customerName }} · {{ customer.phone }}
+              </option>
+            }
+          </select>
+          @if (fieldInvalid('customerId')) {
+            <div class="invalid-feedback">
+              {{ serverErrors['customer.customerId'] || 'Select a customer.' }}
+            </div>
+          }
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label for="guestCount" class="form-label required">Guests</label>
+          <input
+            id="guestCount"
+            type="number"
+            min="1"
+            step="1"
+            class="form-control"
+            [class.is-invalid]="fieldInvalid('guestCount')"
+            formControlName="guestCount"
+            (change)="clearAvailability()"
+          />
+          @if (fieldInvalid('guestCount')) {
+            <div class="invalid-feedback">
+              {{ serverErrors['guestCount'] || 'Enter a positive number of guests.' }}
+            </div>
+          }
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label for="reservationDate" class="form-label required">Date</label>
+          <input
+            id="reservationDate"
+            type="date"
+            class="form-control"
+            [min]="minDate"
+            [class.is-invalid]="fieldInvalid('reservationDate')"
+            formControlName="reservationDate"
+            (change)="clearAvailability()"
+          />
+          @if (fieldInvalid('reservationDate')) {
+            <div class="invalid-feedback">
+              {{ serverErrors['reservationDate'] || 'Choose a valid reservation date.' }}
+            </div>
+          }
+        </div>
+        <div class="col-6 col-md-4">
+          <label for="startTime" class="form-label required">Start Time</label>
+          <input
+            id="startTime"
+            type="time"
+            class="form-control"
+            [class.is-invalid]="fieldInvalid('startTime') || !!form.errors?.['pastStart']"
+            formControlName="startTime"
+            (change)="clearAvailability()"
+          />
+          @if (fieldInvalid('startTime') || form.errors?.['pastStart']) {
+            <div class="invalid-feedback">
+              {{ serverErrors['startTime'] || 'Start time must be in the future.' }}
+            </div>
+          }
+        </div>
+        <div class="col-6 col-md-4">
+          <label for="endTime" class="form-label required">End Time</label>
+          <input
+            id="endTime"
+            type="time"
+            class="form-control"
+            [class.is-invalid]="fieldInvalid('endTime') || !!form.errors?.['invalidWindow']"
+            formControlName="endTime"
+            (change)="clearAvailability()"
+          />
+          @if (fieldInvalid('endTime') || form.errors?.['invalidWindow']) {
+            <div class="invalid-feedback">
+              {{ serverErrors['endTime'] || 'End time must be later than start time.' }}
+            </div>
+          }
+        </div>
+
+        <div class="col-12">
+          <label for="specialRequest" class="form-label">Special Request</label>
+          <textarea
+            id="specialRequest"
+            rows="3"
+            maxlength="500"
+            class="form-control"
+            [class.is-invalid]="fieldInvalid('specialRequest')"
+            formControlName="specialRequest"
+            placeholder="Optional seating preference or other request"
+          ></textarea>
+          <div class="form-text text-end">
+            {{ (form.get('specialRequest')?.value || '').length }} / 500
+          </div>
+          @if (fieldInvalid('specialRequest')) {
+            <div class="invalid-feedback">
+              {{ serverErrors['specialRequest'] || 'Special request cannot exceed 500 characters.' }}
+            </div>
+          }
+        </div>
+
+        <div class="col-12">
+          <button
+            type="button"
+            class="btn btn-outline-brand"
+            [disabled]="availabilityLoading || !customers.length"
+            (click)="checkAvailability()"
+          >
+            @if (availabilityLoading) {
+              <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+            } @else {
+              <i class="bi bi-search me-1"></i>
+            }
+            Check Available Tables
+          </button>
+        </div>
+
+        @if (availableTables.length > 0) {
+          <div class="col-12 col-md-6">
+            <label for="tableId" class="form-label required">Available Table</label>
+            <select
+              id="tableId"
+              class="form-select"
+              [class.is-invalid]="fieldInvalid('tableId')"
+              formControlName="tableId"
+            >
+              <option value="">Choose an available table</option>
+              @for (table of availableTables; track table.tableId) {
+                <option [ngValue]="table.tableId">
+                  Table {{ table.tableNumber }} · {{ table.sectionName }} · seats
+                  {{ table.seatingCapacity }}
+                </option>
+              }
+            </select>
+            @if (fieldInvalid('tableId')) {
+              <div class="invalid-feedback">
+                {{
+                  serverErrors['diningTable.tableId'] || 'Select an available table.'
+                }}
+              </div>
+            }
+          </div>
+        } @else if (availabilitySearched && !availabilityLoading) {
+          <div class="col-12">
+            <div class="alert alert-info mb-0">
+              No tables are available for this party size and time. Try another date, time, or
+              guest count.
+            </div>
+          </div>
+        } @else if (!availabilityLoading) {
+          <div class="col-12">
+            <div class="small text-muted">
+              Check availability to select a table. Only tables that fit this party and time will be listed.
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <button
+          type="submit"
+          class="btn btn-brand"
+          [disabled]="submitting || availabilityLoading || !customers.length"
+        >
+          @if (submitting) {
+            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+          }
+          {{ isEditMode ? 'Save Changes' : 'Create Reservation' }}
+        </button>
+        <a routerLink="/reservations" class="btn btn-light border">Cancel</a>
+      </div>
+    </form>
+  </div>
+}

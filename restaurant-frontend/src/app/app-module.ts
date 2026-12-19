@@ -15,6 +15,7 @@ import { SidebarComponent } from './layout/sidebar/sidebar.component';
 import { HeaderComponent } from './layout/header/header.component';
 import { StagePlaceholderComponent } from './layout/stage-placeholder/stage-placeholder.component';
 import { apiErrorInterceptor } from './core/interceptors/api-error.interceptor';
+import { ReservationsModule } from './features/reservations/reservations.module';
 
 @NgModule({
   declarations: [
@@ -32,6 +33,7 @@ import { apiErrorInterceptor } from './core/interceptors/api-error.interceptor';
     MenuItemsModule,
     DiningTablesModule,
     CustomersModule,
+    ReservationsModule,
     AppRoutingModule,
   ],
   providers: [

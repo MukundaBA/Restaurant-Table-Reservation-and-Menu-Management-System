@@ -1,0 +1,118 @@
+<div class="rm-page-header">
+  <div>
+    <h1 class="rm-page-title">
+      {{ reservation?.reservationCode || 'Reservation Details' }}
+    </h1>
+    <p class="rm-page-subtitle">Booking information and guest workflow actions</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a routerLink="/reservations" class="btn btn-light border">
+      <i class="bi bi-arrow-left me-1"></i>Back to Reservations
+    </a>
+    @if (reservation && reservation.status !== 'CANCELLED') {
+      <button type="button" class="btn btn-outline-brand" (click)="editReservation()">
+        <i class="bi bi-pencil me-1"></i>Edit
+      </button>
+    }
+    @if (reservation?.status === 'CONFIRMED') {
+      <button
+        type="button"
+        class="btn btn-outline-danger"
+        [disabled]="busy"
+        (click)="cancelReservation()"
+      >
+        <i class="bi bi-x-circle me-1"></i>Cancel
+      </button>
+      <button
+        type="button"
+        class="btn btn-brand"
+        [disabled]="busy"
+        (click)="checkInReservation()"
+      >
+        <i class="bi bi-check2-circle me-1"></i>Check In
+      </button>
+    }
+  </div>
+</div>
+
+<app-error-banner
+  title="Unable to load reservation"
+  [message]="errorMessage"
+  [showRetry]="!reservation"
+  (retry)="loadReservation()"
+></app-error-banner>
+
+@if (loading) {
+  <div class="rm-card">
+    <app-loading-spinner message="Loading reservation..."></app-loading-spinner>
+  </div>
+} @else if (reservation) {
+  <div class="row g-4">
+    <div class="col-12 col-lg-7">
+      <div class="rm-card p-4 h-100">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+          <div>
+            <div class="rm-section-label mb-1">Reservation</div>
+            <h2 class="h4 fw-bold mb-0">
+              {{ reservation.reservationCode || '#' + reservation.reservationId }}
+            </h2>
+          </div>
+          <app-status-badge [status]="reservation.status"></app-status-badge>
+        </div>
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="small text-muted">Date</div>
+            <div class="fw-semibold">{{ reservation.reservationDate }}</div>
+          </div>
+          <div class="col-6">
+            <div class="small text-muted">Time</div>
+            <div class="fw-semibold">
+              {{ reservation.startTime | timeFormat }} – {{ reservation.endTime | timeFormat }}
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="small text-muted">Party size</div>
+            <div class="fw-semibold">{{ reservation.guestCount }} guests</div>
+          </div>
+          <div class="col-6">
+            <div class="small text-muted">Dining table</div>
+            <div class="fw-semibold">
+              Table {{ reservation.diningTable.tableNumber ?? '#' + reservation.diningTable.tableId }}
+              @if (reservation.diningTable.sectionName) {
+                <span class="text-muted fw-normal">· {{ reservation.diningTable.sectionName }}</span>
+              }
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="small text-muted">Special request</div>
+            <div class="fw-medium">{{ reservation.specialRequest || 'No special request' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-5">
+      <div class="rm-card p-4 h-100">
+        <div class="rm-section-label mb-3">Guest</div>
+        <h2 class="h5 fw-bold">{{ reservation.customer.customerName || 'Guest' }}</h2>
+        <dl class="mb-0">
+          <dt class="small text-muted">Customer ID</dt>
+          <dd>{{ reservation.customer.customerId }}</dd>
+          <dt class="small text-muted">Phone</dt>
+          <dd>{{ reservation.customer.phone || '—' }}</dd>
+          <dt class="small text-muted">Email</dt>
+          <dd>{{ reservation.customer.email || '—' }}</dd>
+          <dt class="small text-muted">Guest notes</dt>
+          <dd class="mb-0">{{ reservation.customer.notes || 'No guest notes' }}</dd>
+        </dl>
+        @if (reservation.customer.customerId) {
+          <a
+            [routerLink]="['/customers', reservation.customer.customerId]"
+            class="btn btn-sm btn-light border mt-3"
+          >
+            <i class="bi bi-person me-1"></i>View Customer
+          </a>
+        }
+      </div>
+    </div>
+  </div>
+}

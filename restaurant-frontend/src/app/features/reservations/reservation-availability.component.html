@@ -1,0 +1,125 @@
+<div class="rm-page-header">
+  <div>
+    <h1 class="rm-page-title">Table Availability</h1>
+    <p class="rm-page-subtitle">Find tables that fit a party size and reservation time</p>
+  </div>
+  <a routerLink="/reservations" class="btn btn-light border">
+    <i class="bi bi-arrow-left me-1"></i>Back to Reservations
+  </a>
+</div>
+
+<app-error-banner title="Unable to find tables" [message]="errorMessage"></app-error-banner>
+
+<div class="rm-card p-4 mb-4">
+  <form [formGroup]="form" (ngSubmit)="search()" novalidate>
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-sm-6 col-lg-3">
+        <label for="availabilityDate" class="form-label required">Date</label>
+        <input
+          id="availabilityDate"
+          type="date"
+          class="form-control"
+          [min]="minDate"
+          formControlName="reservationDate"
+        />
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="availabilityStart" class="form-label required">Start Time</label>
+        <input
+          id="availabilityStart"
+          type="time"
+          class="form-control"
+          formControlName="startTime"
+        />
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="availabilityEnd" class="form-label required">End Time</label>
+        <input
+          id="availabilityEnd"
+          type="time"
+          class="form-control"
+          formControlName="endTime"
+        />
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="availabilityGuests" class="form-label required">Guests</label>
+        <input
+          id="availabilityGuests"
+          type="number"
+          min="1"
+          step="1"
+          class="form-control"
+          formControlName="guestCount"
+        />
+      </div>
+      <div class="col-6 col-lg-3">
+        <button type="submit" class="btn btn-brand w-100" [disabled]="loading">
+          @if (loading) {
+            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+          } @else {
+            <i class="bi bi-search me-1"></i>
+          }
+          Search Tables
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
+@if (loading) {
+  <div class="rm-card">
+    <app-loading-spinner message="Checking table availability..."></app-loading-spinner>
+  </div>
+} @else if (searched && tables.length === 0 && !errorMessage) {
+  <div class="rm-card">
+    <app-empty-state
+      icon="bi-grid"
+      title="No tables available"
+      description="Try another time or a smaller party size."
+    ></app-empty-state>
+  </div>
+} @else if (tables.length > 0) {
+  <div class="rm-card overflow-hidden">
+    <div class="p-3 border-bottom">
+      <h2 class="h6 fw-bold mb-0">
+        {{ tables.length }} available table{{ tables.length === 1 ? '' : 's' }}
+      </h2>
+      <div class="small text-muted">
+        {{ form.value.reservationDate }} · {{ form.value.startTime | timeFormat }} –
+        {{ form.value.endTime | timeFormat }} · {{ form.value.guestCount }} guests
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table rm-table mb-0">
+        <thead>
+          <tr>
+            <th>Table</th>
+            <th>Section</th>
+            <th>Capacity</th>
+            <th>Status</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (table of tables; track table.tableId) {
+            <tr>
+              <td class="fw-semibold">Table {{ table.tableNumber }}</td>
+              <td>{{ table.sectionName }}</td>
+              <td>{{ table.seatingCapacity }} seats</td>
+              <td><app-status-badge [status]="table.tableStatus"></app-status-badge></td>
+              <td class="text-end">
+                <a
+                  routerLink="/reservations/new"
+                  [queryParams]="{ ...bookingQuery, tableId: table.tableId }"
+                  class="btn btn-sm btn-brand"
+                >
+                  <i class="bi bi-calendar-plus me-1"></i>Book
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}

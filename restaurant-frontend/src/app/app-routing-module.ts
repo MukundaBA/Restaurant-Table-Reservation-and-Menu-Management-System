@@ -14,6 +14,10 @@ import { DiningTableDetailComponent } from './features/dining-tables/dining-tabl
 import { CustomerListComponent } from './features/customers/customer-list.component';
 import { CustomerFormComponent } from './features/customers/customer-form.component';
 import { CustomerDetailComponent } from './features/customers/customer-detail.component';
+import { ReservationAvailabilityComponent } from './features/reservations/reservation-availability.component';
+import { ReservationDetailComponent } from './features/reservations/reservation-detail.component';
+import { ReservationFormComponent } from './features/reservations/reservation-form.component';
+import { ReservationListComponent } from './features/reservations/reservation-list.component';
 
 const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -37,39 +41,11 @@ const routes: Routes = [
   { path: 'customers/new', component: CustomerFormComponent },
   { path: 'customers/:id/edit', component: CustomerFormComponent },
   { path: 'customers/:id', component: CustomerDetailComponent },
-  {
-    path: 'reservations/availability',
-    component: StagePlaceholderComponent,
-    data: {
-      title: 'Table Availability',
-      subtitle: 'Search open tables for a date, time window, and party size',
-      icon: 'bi-search',
-      stage: 'Stage 6',
-      endpoint: '/api/reservations/availability',
-    },
-  },
-  {
-    path: 'reservations/new',
-    component: StagePlaceholderComponent,
-    data: {
-      title: 'New Reservation',
-      subtitle: 'Create a confirmed table booking',
-      icon: 'bi-calendar-plus',
-      stage: 'Stage 6',
-      endpoint: 'POST /api/reservations',
-    },
-  },
-  {
-    path: 'reservations',
-    component: StagePlaceholderComponent,
-    data: {
-      title: 'Reservations',
-      subtitle: 'View bookings, check-in guests, and manage cancellations',
-      icon: 'bi-calendar2-week',
-      stage: 'Stage 6',
-      endpoint: '/api/reservations',
-    },
-  },
+  { path: 'reservations/availability', component: ReservationAvailabilityComponent },
+  { path: 'reservations/new', component: ReservationFormComponent },
+  { path: 'reservations', component: ReservationListComponent },
+  { path: 'reservations/:id/edit', component: ReservationFormComponent },
+  { path: 'reservations/:id', component: ReservationDetailComponent },
   { path: '**', redirectTo: 'dashboard' },
 ];
 
