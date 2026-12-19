@@ -1,0 +1,372 @@
+<div class="rm-page-header">
+  <div>
+    <h1 class="rm-page-title">Dashboard</h1>
+    <p class="rm-page-subtitle">
+      Live overview computed directly from your Spring Boot backend APIs
+      @if (lastUpdated) {
+        <span class="ms-2">&bull; Updated {{ lastUpdated | date: 'shortTime' }}</span>
+      }
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button
+      type="button"
+      class="btn btn-light border"
+      [disabled]="loading"
+      (click)="loadDashboard()"
+    >
+      <i class="bi bi-arrow-clockwise me-1" [class.spin]="loading"></i>Refresh
+    </button>
+    <a routerLink="/reservations/availability" class="btn btn-outline-brand">
+      <i class="bi bi-search me-1"></i>Check Availability
+    </a>
+    <a routerLink="/reservations/new" class="btn btn-brand">
+      <i class="bi bi-plus-lg me-1"></i>New Reservation
+    </a>
+  </div>
+</div>
+
+<app-error-banner
+  title="Unable to load dashboard data"
+  [message]="errorMessage"
+  [showRetry]="true"
+  (retry)="loadDashboard()"
+></app-error-banner>
+
+@if (loading && !lastUpdated) {
+  <div class="rm-card">
+    <app-loading-spinner message="Fetching reservations, tables, menu, and customers..."></app-loading-spinner>
+  </div>
+} @else if (!errorMessage || lastUpdated) {
+  <!-- Primary KPI Row -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+      <div class="rm-card kpi-card h-100">
+        <div class="d-flex align-items-start justify-content-between">
+          <div>
+            <div class="kpi-label">Today's Reservations</div>
+            <div class="kpi-value">{{ todayReservations.length }}</div>
+          </div>
+          <div class="kpi-icon kpi-amber"><i class="bi bi-calendar-event"></i></div>
+        </div>
+        <div class="kpi-meta">{{ totalReservations }} total bookings in system</div>
+      </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+      <div class="rm-card kpi-card h-100">
+        <div class="d-flex align-items-start justify-content-between">
+          <div>
+            <div class="kpi-label">Confirmed</div>
+            <div class="kpi-value">{{ confirmedCount }}</div>
+          </div>
+          <div class="kpi-icon kpi-blue"><i class="bi bi-calendar-check"></i></div>
+        </div>
+        <div class="kpi-meta">Awaiting check-in &bull; {{ checkedInCount }} checked in</div>
+      </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+      <div class="rm-card kpi-card h-100">
+        <div class="d-flex align-items-start justify-content-between">
+          <div>
+            <div class="kpi-label">Cancelled</div>
+            <div class="kpi-value">{{ cancelledCount }}</div>
+          </div>
+          <div class="kpi-icon kpi-red"><i class="bi bi-x-circle"></i></div>
+        </div>
+        <div class="kpi-meta">Retained in reservation history</div>
+      </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+      <div class="rm-card kpi-card h-100">
+        <div class="d-flex align-items-start justify-content-between">
+          <div>
+            <div class="kpi-label">Table Occupancy</div>
+            <div class="kpi-value">{{ occupancyPercent }}%</div>
+          </div>
+          <div class="kpi-icon kpi-green"><i class="bi bi-pie-chart"></i></div>
+        </div>
+        <div class="kpi-meta">
+          {{ occupiedTablesCount }} occupied &bull; {{ availableTablesCount }} free &bull;
+          {{ maintenanceTablesCount }} maintenance
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Secondary Stats Strip -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <a routerLink="/dining-tables" class="rm-card stat-link h-100 text-decoration-none">
+        <i class="bi bi-grid-3x3-gap text-warning fs-4"></i>
+        <div>
+          <div class="fw-bold text-dark fs-5 lh-1">{{ tables.length }}</div>
+          <div class="small text-muted mt-1">Dining Tables ({{ totalSeatCapacity }} seats)</div>
+        </div>
+      </a>
+    </div>
+    <div class="col-6 col-md-3">
+      <a routerLink="/menu-categories" class="rm-card stat-link h-100 text-decoration-none">
+        <i class="bi bi-tags text-primary fs-4"></i>
+        <div>
+          <div class="fw-bold text-dark fs-5 lh-1">{{ categories.length }}</div>
+          <div class="small text-muted mt-1">Menu Categories ({{ activeCategoriesCount }} active)</div>
+        </div>
+      </a>
+    </div>
+    <div class="col-6 col-md-3">
+      <a routerLink="/menu-items" class="rm-card stat-link h-100 text-decoration-none">
+        <i class="bi bi-journal-richtext text-success fs-4"></i>
+        <div>
+          <div class="fw-bold text-dark fs-5 lh-1">{{ menuItems.length }}</div>
+          <div class="small text-muted mt-1">Menu Items ({{ availableMenuItemsCount }} available)</div>
+        </div>
+      </a>
+    </div>
+    <div class="col-6 col-md-3">
+      <a routerLink="/customers" class="rm-card stat-link h-100 text-decoration-none">
+        <i class="bi bi-people text-info fs-4"></i>
+        <div>
+          <div class="fw-bold text-dark fs-5 lh-1">{{ totalCustomers }}</div>
+          <div class="small text-muted mt-1">Registered Customers</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Main Content Grid -->
+  <div class="row g-4">
+    <!-- Upcoming Reservations -->
+    <div class="col-12 col-xl-8">
+      <div class="rm-card h-100 overflow-hidden">
+        <div class="card-section-header">
+          <div>
+            <h2 class="h6 fw-bold mb-0">Upcoming Reservations</h2>
+            <p class="small text-muted mb-0">Confirmed bookings starting from now</p>
+          </div>
+          <a routerLink="/reservations" class="btn btn-sm btn-light border">View All</a>
+        </div>
+
+        @if (upcomingReservations.length === 0) {
+          <app-empty-state
+            icon="bi-calendar2-check"
+            title="No upcoming reservations"
+            description="Create a new confirmed reservation to see it scheduled here."
+          >
+            <a routerLink="/reservations/new" class="btn btn-sm btn-brand">
+              <i class="bi bi-plus-lg me-1"></i>New Reservation
+            </a>
+          </app-empty-state>
+        } @else {
+          <div class="table-responsive">
+            <table class="table rm-table mb-0">
+              <thead>
+                <tr>
+                  <th>Date & Time</th>
+                  <th>Guest</th>
+                  <th>Table</th>
+                  <th>Party</th>
+                  <th>Status</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (res of upcomingReservations; track res.reservationId) {
+                  <tr>
+                    <td>
+                      <div class="fw-semibold">{{ res.reservationDate }}</div>
+                      <div class="small text-muted">
+                        {{ res.startTime | timeFormat }} – {{ res.endTime | timeFormat }}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="fw-medium">{{ res.customer.customerName || 'Customer #' + res.customer.customerId }}</div>
+                      <div class="small text-muted">{{ res.reservationCode }}</div>
+                    </td>
+                    <td>
+                      @if (res.diningTable.tableNumber !== undefined) {
+                        Table {{ res.diningTable.tableNumber }}
+                        <div class="small text-muted">{{ res.diningTable.sectionName }}</div>
+                      } @else {
+                        Table #{{ res.diningTable.tableId }}
+                      }
+                    </td>
+                    <td>{{ res.guestCount }}</td>
+                    <td><app-status-badge [status]="res.status"></app-status-badge></td>
+                    <td class="text-end text-nowrap">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-success me-1"
+                        title="Check in guest"
+                        [disabled]="actionReservationId === res.reservationId"
+                        (click)="checkIn(res)"
+                      >
+                        <i class="bi bi-check2-circle"></i>
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger"
+                        title="Cancel reservation"
+                        [disabled]="actionReservationId === res.reservationId"
+                        (click)="cancel(res)"
+                      >
+                        <i class="bi bi-x-lg"></i>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Attention Needed & Status Note -->
+    <div class="col-12 col-xl-4">
+      <div class="rm-card mb-4 overflow-hidden">
+        <div class="card-section-header">
+          <div>
+            <h2 class="h6 fw-bold mb-0">Attention Needed</h2>
+            <p class="small text-muted mb-0">Overdue check-ins & maintenance</p>
+          </div>
+          <span
+            class="rm-badge"
+            [ngClass]="overdueReservations.length + maintenanceTables.length > 0 ? 'rm-badge-warning' : 'rm-badge-success'"
+          >
+            {{ overdueReservations.length + maintenanceTables.length }}
+          </span>
+        </div>
+
+        <div class="p-3">
+          @if (overdueReservations.length === 0 && maintenanceTables.length === 0) {
+            <div class="text-center py-4 text-muted small">
+              <i class="bi bi-check-circle-fill text-success fs-3 d-block mb-2"></i>
+              All reservations and tables are on track.
+            </div>
+          } @else {
+            @if (overdueReservations.length > 0) {
+              <div class="rm-section-label mb-2">Overdue Check-Ins ({{ overdueReservations.length }})</div>
+              <div class="d-flex flex-column gap-2 mb-3">
+                @for (res of overdueReservations.slice(0, 5); track res.reservationId) {
+                  <div class="alert-row">
+                    <div class="min-w-0">
+                      <div class="fw-semibold small text-truncate">
+                        {{ res.customer.customerName || 'Customer #' + res.customer.customerId }}
+                      </div>
+                      <div class="text-muted" style="font-size: 0.78rem;">
+                        {{ res.reservationDate }} &bull; {{ res.startTime | timeFormat }} &bull;
+                        Table {{ res.diningTable.tableNumber ?? '#' + res.diningTable.tableId }}
+                      </div>
+                    </div>
+                    <div class="d-flex gap-1 flex-shrink-0">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-success py-0 px-2"
+                        title="Check in now"
+                        [disabled]="actionReservationId === res.reservationId"
+                        (click)="checkIn(res)"
+                      >
+                        Check In
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger py-0 px-2"
+                        title="Cancel"
+                        [disabled]="actionReservationId === res.reservationId"
+                        (click)="cancel(res)"
+                      >
+                        <i class="bi bi-x"></i>
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+
+            @if (maintenanceTables.length > 0) {
+              <div class="rm-section-label mb-2">Tables in Maintenance ({{ maintenanceTables.length }})</div>
+              <div class="d-flex flex-column gap-2">
+                @for (table of maintenanceTables; track table.tableId) {
+                  <div class="alert-row">
+                    <div>
+                      <div class="fw-semibold small">Table {{ table.tableNumber }}</div>
+                      <div class="text-muted" style="font-size: 0.78rem;">
+                        {{ table.sectionName }} &bull; {{ table.seatingCapacity }} seats
+                      </div>
+                    </div>
+                    <app-status-badge [status]="table.tableStatus"></app-status-badge>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+      </div>
+
+      <!-- Occupancy / Status Transparency Note -->
+      <div class="rm-card p-3">
+        <div class="small fw-semibold mb-2">
+          <i class="bi bi-info-circle text-primary me-1"></i>Backend Status Model
+        </div>
+        <ul class="small text-muted mb-0 ps-3">
+          <li>Reservation statuses: <code>CONFIRMED</code>, <code>CHECKED_IN</code>, <code>CANCELLED</code> (no <code>PENDING</code> status in backend).</li>
+          <li>Occupancy counts <code>AVAILABLE</code> tables with a <code>CHECKED_IN</code> booking overlapping the current time.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Live Table Snapshot -->
+    <div class="col-12">
+      <div class="rm-card overflow-hidden">
+        <div class="card-section-header">
+          <div>
+            <h2 class="h6 fw-bold mb-0">Live Table Overview</h2>
+            <p class="small text-muted mb-0">Current floor status derived from dining tables and active check-ins</p>
+          </div>
+          <a routerLink="/dining-tables" class="btn btn-sm btn-light border">Manage Tables</a>
+        </div>
+
+        <div class="p-3">
+          @if (tableItems.length === 0) {
+            <app-empty-state
+              icon="bi-grid-3x3-gap"
+              title="No dining tables configured"
+              description="Add dining tables to monitor capacity and live occupancy."
+            >
+              <a routerLink="/dining-tables" class="btn btn-sm btn-brand">Go to Dining Tables</a>
+            </app-empty-state>
+          } @else {
+            <div class="row g-2">
+              @for (item of tableItems; track item.table.tableId) {
+                <div class="col-6 col-sm-4 col-md-3 col-xl-2">
+                  <div
+                    class="table-tile"
+                    [ngClass]="{
+                      'tile-available': item.liveStatus === 'AVAILABLE',
+                      'tile-occupied': item.liveStatus === 'OCCUPIED',
+                      'tile-maintenance': item.liveStatus === 'MAINTENANCE',
+                    }"
+                  >
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <span class="fw-bold">T{{ item.table.tableNumber }}</span>
+                      <span class="small text-muted">
+                        <i class="bi bi-people-fill me-1"></i>{{ item.table.seatingCapacity }}
+                      </span>
+                    </div>
+                    <div class="small text-muted text-truncate">{{ item.table.sectionName }}</div>
+                    <div class="mt-2">
+                      <app-status-badge [status]="item.liveStatus"></app-status-badge>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

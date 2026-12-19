@@ -1,19 +1,13 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { StagePlaceholderComponent } from './layout/stage-placeholder/stage-placeholder.component';
+import { DashboardComponent } from './features/dashboard/dashboard.component';
 
 const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   {
     path: 'dashboard',
-    component: StagePlaceholderComponent,
-    data: {
-      title: 'Dashboard',
-      subtitle: 'Restaurant overview & live KPIs',
-      icon: 'bi-speedometer2',
-      stage: 'Stage 2',
-      endpoint: '/api/reservations, /api/dining-tables, /api/menu-categories, /api/menu-items, /api/customers',
-    },
+    component: DashboardComponent,
   },
   {
     path: 'menu-categories',
