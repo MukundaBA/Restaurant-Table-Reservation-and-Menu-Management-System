@@ -1,7 +1,6 @@
 package com.bmsce.restaurantreservation.service;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
@@ -9,6 +8,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
 import com.bmsce.restaurantreservation.entity.Customer;
+import com.bmsce.restaurantreservation.exception.InvalidRequestException;
+import com.bmsce.restaurantreservation.exception.ResourceConflictException;
+import com.bmsce.restaurantreservation.exception.ResourceNotFoundException;
 import com.bmsce.restaurantreservation.repository.CustomerRepository;
 import com.bmsce.restaurantreservation.repository.ReservationRepository;
 
@@ -16,7 +18,7 @@ import com.bmsce.restaurantreservation.repository.ReservationRepository;
 @Transactional(readOnly = true)
 public class CustomerService {
 
-    private static final Pattern PHONE = Pattern.compile("[+]?[0-9](?:[ -]?[0-9]){6,14}");
+    private static final Pattern PHONE = Pattern.compile(Customer.PHONE_FORMAT);
     private static final String DOMAIN_LABEL = "[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?";
     private static final Pattern EMAIL = Pattern.compile(
             "[^@\\s.]+(?:[.][^@\\s.]+)*@" + DOMAIN_LABEL + "(?:[.]" + DOMAIN_LABEL + ")+");
@@ -32,7 +34,9 @@ public class CustomerService {
     @Transactional
     public Customer registerCustomer(Customer customer) {
         Assert.notNull(customer, "Customer is required");
-        Assert.isNull(customer.getCustomerId(), "New customers must not have an ID");
+        if (customer.getCustomerId() != null) {
+            throw new InvalidRequestException("customerId", "New customers must not have an ID");
+        }
         validate(customer);
         return customerRepository.save(customer);
     }
@@ -43,7 +47,7 @@ public class CustomerService {
 
     public Customer getCustomerById(Integer customerId) {
         return customerRepository.findById(customerId)
-                .orElseThrow(() -> new NoSuchElementException("Customer not found with ID: " + customerId));
+                .orElseThrow(() -> new ResourceNotFoundException("Customer", customerId));
     }
 
     @Transactional
@@ -61,7 +65,9 @@ public class CustomerService {
     @Transactional
     public void deleteCustomer(Integer customerId) {
         Customer customer = getCustomerById(customerId);
-        Assert.state(!reservationRepository.existsByCustomer(customer), "Customer is referenced by reservations");
+        if (reservationRepository.existsByCustomer(customer)) {
+            throw new ResourceConflictException("Customer is referenced by reservations");
+        }
         customerRepository.delete(customer);
     }
 
@@ -72,8 +78,8 @@ public class CustomerService {
         Assert.hasText(phone, "Phone number is required");
         Assert.isTrue(phone.length() <= 20 && PHONE.matcher(phone).matches(), "Invalid phone number");
         String email = customer.getEmail();
-        if (email != null && !email.isEmpty()) {
-            Assert.isTrue(email.length() <= 254 && EMAIL.matcher(email).matches(), "Invalid email address");
+        if (email != null && !email.isEmpty() && (email.length() > 254 || !EMAIL.matcher(email).matches())) {
+            throw new InvalidRequestException("email", "Invalid email address");
         }
     }
 }

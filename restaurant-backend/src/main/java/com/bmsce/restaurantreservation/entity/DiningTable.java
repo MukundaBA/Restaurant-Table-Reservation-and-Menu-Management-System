@@ -6,6 +6,11 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 @Entity
 @Table(name = "dining_tables")
@@ -16,15 +21,22 @@ public class DiningTable {
     @Column(name = "table_id")
     private Integer tableId;
 
+    @NotNull(message = "Table number is required")
     @Column(name = "table_number", nullable = false, unique = true)
     private Integer tableNumber;
 
+    @NotNull(message = "Seating capacity is required")
+    @Positive(message = "Seating capacity must be positive")
     @Column(name = "seating_capacity", nullable = false)
     private Integer seatingCapacity;
 
+    @NotBlank(message = "Section name is required")
+    @Size(max = 100, message = "Section name cannot exceed 100 characters")
     @Column(name = "section_name", nullable = false, length = 100)
     private String sectionName;
 
+    @NotNull(message = "Table status is required")
+    @Pattern(regexp = "(?i)AVAILABLE|MAINTENANCE", message = "Table status must be AVAILABLE or MAINTENANCE")
     @Column(name = "table_status", nullable = false, length = 30)
     private String tableStatus;
 

@@ -7,6 +7,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -28,6 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -196,16 +198,20 @@ class ControllerIntegrationTests {
 
     @Test
     void returnsNotFoundForUnknownReservationAndBadRequestForMalformedId() throws Exception {
-        mvc.perform(get(RESERVATIONS + "/abc")).andExpect(status().isBadRequest());
-        mvc.perform(get(RESERVATIONS + "/-1")).andExpect(status().isNotFound())
+        for (String id : new String[]{"abc", "-1", "0"}) {
+            String path = RESERVATIONS + "/" + id;
+            expectError(mvc.perform(get(path)), HttpStatus.BAD_REQUEST, path)
+                    .andExpect(jsonPath("$.validationErrors.id").isNotEmpty());
+        }
+        String missing = RESERVATIONS + "/" + Integer.MAX_VALUE;
+        expectError(mvc.perform(get(missing)), HttpStatus.NOT_FOUND, missing)
                 .andExpect(jsonPath("$.message", containsString("Reservation not found")));
     }
 
     @Test
     void rejectsBookingAboveCapacity() throws Exception {
         String request = bookingJson(createCustomer(), createTable(2, "AVAILABLE"), 3);
-        mvc.perform(post(RESERVATIONS).contentType(APPLICATION_JSON).content(request))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message", containsString("capacity")));
+        invalidPost(RESERVATIONS, request, "guestCount").andExpect(jsonPath("$.message", containsString("capacity")));
     }
 
     @Test
@@ -225,18 +231,168 @@ class ControllerIntegrationTests {
     }
 
     @ParameterizedTest
-    @CsvSource({"18:00,18:00,2", "20:00,18:00,2", "18:00,19:00,0", "invalid,19:00,2"})
-    void rejectsInvalidAvailabilityParameters(String start, String end, String guests) throws Exception {
-        mvc.perform(get(AVAILABILITY).param("reservationDate", date.toString())
-                        .param("startTime", start).param("endTime", end).param("guestCount", guests))
-                .andExpect(status().isBadRequest());
+    @CsvSource({"18:00,18:00,2,endTime", "20:00,18:00,2,endTime", "18:00,19:00,0,guestCount",
+            "invalid,19:00,2,startTime", "18:00,19:00,-1,guestCount", "18:00,19:00,abc,guestCount"})
+    void rejectsInvalidAvailabilityParameters(String start, String end, String guests, String field) throws Exception {
+        ResultActions response = mvc.perform(get(AVAILABILITY).param("reservationDate", date.toString())
+                .param("startTime", start).param("endTime", end).param("guestCount", guests));
+        expectError(response, HttpStatus.BAD_REQUEST, AVAILABILITY)
+                .andExpect(jsonPath("$.validationErrors." + field).isNotEmpty());
     }
 
     @Test
     void rejectsMissingAvailabilityParametersAndMalformedJson() throws Exception {
-        mvc.perform(get(AVAILABILITY)).andExpect(status().isBadRequest());
-        mvc.perform(post(CUSTOMERS).contentType(APPLICATION_JSON).content("{"))
-                .andExpect(status().isBadRequest());
+        expectError(mvc.perform(get(AVAILABILITY)), HttpStatus.BAD_REQUEST, AVAILABILITY)
+                .andExpect(jsonPath("$.validationErrors.reservationDate").isNotEmpty());
+        invalidPost(CUSTOMERS, "{").andExpect(jsonPath("$.message", containsString("JSON")));
+        invalidPost(RESERVATIONS, """
+                {"reservationDate":"private-invalid-value"}
+                """).andExpect(content().string(not(containsString("private-invalid-value"))));
+    }
+
+    @Test
+    void reportsAllMissingFieldsForEachResource() throws Exception {
+        invalidPost(CATEGORIES, "{}", "categoryName", "active");
+        invalidPost(ITEMS, "{}", "itemName", "price", "availabilityStatus", "category");
+        invalidPost(TABLES, "{}", "tableNumber", "seatingCapacity", "sectionName", "tableStatus");
+        invalidPost(CUSTOMERS, "{}", "customerName", "phone");
+        invalidPost(RESERVATIONS, "{}", "customer", "diningTable", "reservationDate", "startTime", "endTime",
+                "guestCount");
+    }
+
+    @Test
+    void rejectsBlankAndOversizedFieldsOnCreateAndUpdate() throws Exception {
+        String longText = "x".repeat(501);
+        invalidPost(CATEGORIES, """
+                {"categoryName":"   ","active":true,"description":"%s"}
+                """.formatted(longText), "categoryName", "description");
+        invalidPost(ITEMS, """
+                {"itemName":"%s","price":10,"availabilityStatus":"AVAILABLE","category":{"categoryId":1},
+                 "description":"%s","dietaryLabel":"%s"}
+                """.formatted("x".repeat(151), longText, "x".repeat(51)), "itemName", "description", "dietaryLabel");
+        invalidPost(TABLES, """
+                {"tableNumber":1,"seatingCapacity":4,"sectionName":" ","tableStatus":"AVAILABLE"}
+                """, "sectionName");
+        invalidPost(CUSTOMERS, """
+                {"customerName":" ","phone":"9876543210","notes":"%s"}
+                """.formatted(longText), "customerName", "notes");
+        String path = CATEGORIES + "/" + createCategory();
+        expectError(mvc.perform(put(path).contentType(APPLICATION_JSON).content("""
+                {"categoryName":"%s","active":true}
+                """.formatted("x".repeat(101)))), HttpStatus.BAD_REQUEST, path)
+                .andExpect(jsonPath("$.validationErrors.categoryName").isNotEmpty());
+    }
+
+    @Test
+    void reportsInvalidContactDetailsAndAllowsFormattedPhoneNumbers() throws Exception {
+        invalidPost(CUSTOMERS, """
+                {"customerName":"Test","phone":"123-abc","email":"bad-address"}
+                """, "email", "phone");
+        invalidPost(CUSTOMERS, """
+                {"customerName":"Test","phone":"9876543210","email":"guest@localhost"}
+                """, "email");
+        create(CUSTOMERS, "customerId", """
+                {"customerName":"Test","phone":"+91 98765-43210","email":"guest@example.org"}
+                """);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    void rejectsNonPositivePriceCapacityAndGuestCount(int value) throws Exception {
+        invalidPost(ITEMS, JsonPath.parse(itemJson(1)).set("$.price", value).jsonString(), "price");
+        invalidPost(TABLES, tableJson(nextTableNumber(), value, "AVAILABLE"), "seatingCapacity");
+        invalidPost(RESERVATIONS, bookingJson(1, 1, value), "guestCount");
+    }
+
+    @Test
+    void validatesPricePrecisionAndCategoryReference() throws Exception {
+        invalidPost(ITEMS, JsonPath.parse(itemJson(1)).set("$.price", 0.001).jsonString(), "price");
+        invalidPost(ITEMS, JsonPath.parse(itemJson(1)).set("$.price", 100000000).jsonString(), "price");
+        String noId = JsonPath.parse(itemJson(1)).delete("$.category.categoryId").jsonString();
+        invalidPost(ITEMS, noId, "category.categoryId");
+        expectError(postJson(ITEMS, itemJson(Integer.MAX_VALUE)), HttpStatus.NOT_FOUND, ITEMS)
+                .andExpect(jsonPath("$.message", containsString("Category not found")));
+    }
+
+    @Test
+    void acceptsFreeFormDietaryLabelsAndRejectsUnsupportedStatuses() throws Exception {
+        String item = """
+                {"itemName":"Soup","price":45.00,"category":{"categoryId":%d},
+                 "availabilityStatus":"UNAVAILABLE","dietaryLabel":"Vegan, nut-free"}
+                """.formatted(createCategory());
+        postJson(ITEMS, item).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.dietaryLabel").value("Vegan, nut-free"))
+                .andExpect(jsonPath("$.availabilityStatus").value("UNAVAILABLE"));
+        String invalidItem = JsonPath.parse(item).set("$.availabilityStatus", "MAINTENANCE").jsonString();
+        invalidPost(ITEMS, invalidItem, "availabilityStatus");
+        invalidPost(TABLES, tableJson(nextTableNumber(), 4, "UNAVAILABLE"), "tableStatus");
+        String invalidBooking = JsonPath.parse(bookingJson(1, 1, 2)).put("$", "status", "WAITING").jsonString();
+        invalidPost(RESERVATIONS, invalidBooking, "status");
+    }
+
+    @Test
+    void rejectsReferencesWithoutIds() throws Exception {
+        String json = bookingJson(createCustomer(), 1, 2);
+        for (String field : new String[]{"customer.customerId", "diningTable.tableId"}) {
+            invalidPost(RESERVATIONS, JsonPath.parse(json).delete("$." + field).jsonString(), field);
+        }
+    }
+
+    @Test
+    void rejectsPastAndOutOfOrderReservations() throws Exception {
+        String json = bookingJson(createCustomer(), createTable(4, "AVAILABLE"), 2);
+        String yesterday = LocalDate.now().minusDays(1).toString();
+        String past = JsonPath.parse(json).set("$.reservationDate", yesterday).jsonString();
+        invalidPost(RESERVATIONS, past, "reservationDate");
+        invalidPost(RESERVATIONS, JsonPath.parse(json).set("$.endTime", "18:00").jsonString(), "endTime");
+        invalidPost(RESERVATIONS, JsonPath.parse(json).set("$.endTime", "17:00").jsonString(), "endTime");
+    }
+
+    @Test
+    void acceptsConsecutiveReservationsForTheSameTable() throws Exception {
+        int table = createTable(4, "AVAILABLE");
+        book(createCustomer(), table);
+        String next = JsonPath.parse(bookingJson(createCustomer(), table, 2))
+                .set("$.startTime", "20:00").set("$.endTime", "21:00").jsonString();
+        create(RESERVATIONS, "reservationId", next);
+        available(date, "20:00", "21:00", 2).andExpect(jsonPath("$[*].tableId", not(hasItem(table))));
+    }
+
+    @Test
+    void returnsConflictForDuplicateTableNumber() throws Exception {
+        String json = tableJson(nextTableNumber(), 4, "AVAILABLE");
+        create(TABLES, "tableId", json);
+        expectError(postJson(TABLES, json), HttpStatus.CONFLICT, TABLES)
+                .andExpect(jsonPath("$.message", containsString("Table number already exists")));
+    }
+
+    @Test
+    void returnsConflictForDuplicateReservationCodeOnDifferentTables() throws Exception {
+        int guest = createCustomer();
+        String code = UUID.randomUUID().toString();
+        var booking = JsonPath.parse(bookingJson(guest, createTable(4, "AVAILABLE"), 2))
+                .put("$", "reservationCode", code);
+        create(RESERVATIONS, "reservationId", booking.jsonString());
+        String second = booking.set("$.diningTable.tableId", createTable(4, "AVAILABLE")).jsonString();
+        expectError(postJson(RESERVATIONS, second), HttpStatus.CONFLICT, RESERVATIONS)
+                .andExpect(jsonPath("$.message", containsString("Reservation code already exists")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {CUSTOMERS, TABLES})
+    void protectsResourcesReferencedByReservations(String resource) throws Exception {
+        int guest = createCustomer();
+        int table = createTable(4, "AVAILABLE");
+        book(guest, table);
+        String path = resource + "/" + (resource.equals(CUSTOMERS) ? guest : table);
+        expectError(mvc.perform(delete(path)), HttpStatus.CONFLICT, path)
+                .andExpect(jsonPath("$.message", containsString("referenced by reservations")));
+    }
+
+    @Test
+    void unsupportedMethodIncludesAllowedMethods() throws Exception {
+        expectError(mvc.perform(patch(CUSTOMERS)), HttpStatus.METHOD_NOT_ALLOWED, CUSTOMERS)
+                .andExpect(header().string(HttpHeaders.ALLOW, containsString("GET")));
     }
 
     @Test
@@ -257,6 +413,9 @@ class ControllerIntegrationTests {
         mvc.perform(get(resource).header(HttpHeaders.ORIGIN, ANGULAR))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, ANGULAR));
+        mvc.perform(post(resource).header(HttpHeaders.ORIGIN, ANGULAR).contentType(APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, ANGULAR));
         mvc.perform(options(resource).header(HttpHeaders.ORIGIN, ANGULAR)
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "Content-Type"))
@@ -269,8 +428,32 @@ class ControllerIntegrationTests {
                 .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
     }
 
+    private ResultActions expectError(ResultActions response, HttpStatus expected, String path) throws Exception {
+        return response.andExpect(status().is(expected.value()))
+                .andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON))
+                .andExpect(jsonPath("$.timestamp").isNotEmpty())
+                .andExpect(jsonPath("$.status").value(expected.value()))
+                .andExpect(jsonPath("$.error").value(expected.getReasonPhrase()))
+                .andExpect(jsonPath("$.message").isNotEmpty())
+                .andExpect(jsonPath("$.path").value(path))
+                .andExpect(jsonPath("$.trace").doesNotExist())
+                .andExpect(jsonPath("$.exception").doesNotExist());
+    }
+
+    private ResultActions postJson(String resource, String json) throws Exception {
+        return mvc.perform(post(resource).contentType(APPLICATION_JSON).content(json));
+    }
+
+    private ResultActions invalidPost(String resource, String json, String... fields) throws Exception {
+        ResultActions response = expectError(postJson(resource, json), HttpStatus.BAD_REQUEST, resource);
+        for (String field : fields) {
+            response.andExpect(jsonPath("$.validationErrors['" + field + "']").isNotEmpty());
+        }
+        return response;
+    }
+
     private int create(String resource, String idField, String json) throws Exception {
-        String body = mvc.perform(post(resource).contentType(APPLICATION_JSON).content(json))
+        String body = postJson(resource, json)
                 .andExpect(status().isCreated()).andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON))
                 .andExpect(jsonPath("$." + idField).isNumber())
                 .andReturn().getResponse().getContentAsString();

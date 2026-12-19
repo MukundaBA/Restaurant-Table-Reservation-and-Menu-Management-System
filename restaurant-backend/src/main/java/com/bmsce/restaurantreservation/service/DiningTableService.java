@@ -1,13 +1,15 @@
 package com.bmsce.restaurantreservation.service;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
 import com.bmsce.restaurantreservation.entity.DiningTable;
+import com.bmsce.restaurantreservation.exception.InvalidRequestException;
+import com.bmsce.restaurantreservation.exception.ResourceConflictException;
+import com.bmsce.restaurantreservation.exception.ResourceNotFoundException;
 import com.bmsce.restaurantreservation.repository.DiningTableRepository;
 import com.bmsce.restaurantreservation.repository.ReservationRepository;
 
@@ -26,7 +28,9 @@ public class DiningTableService {
     @Transactional
     public DiningTable createDiningTable(DiningTable table) {
         Assert.notNull(table, "Dining table is required");
-        Assert.isNull(table.getTableId(), "New tables must not have an ID");
+        if (table.getTableId() != null) {
+            throw new InvalidRequestException("tableId", "New tables must not have an ID");
+        }
         validate(table, null);
         return tableRepository.save(table);
     }
@@ -37,7 +41,7 @@ public class DiningTableService {
 
     public DiningTable getDiningTableById(Integer tableId) {
         return tableRepository.findById(tableId)
-                .orElseThrow(() -> new NoSuchElementException("Dining table not found with ID: " + tableId));
+                .orElseThrow(() -> new ResourceNotFoundException("Dining table", tableId));
     }
 
     @Transactional
@@ -55,7 +59,9 @@ public class DiningTableService {
     @Transactional
     public void deleteDiningTable(Integer tableId) {
         DiningTable table = getDiningTableById(tableId);
-        Assert.state(!reservationRepository.existsByDiningTable(table), "Dining table is referenced by reservations");
+        if (reservationRepository.existsByDiningTable(table)) {
+            throw new ResourceConflictException("Dining table is referenced by reservations");
+        }
         tableRepository.delete(table);
     }
 
@@ -71,6 +77,8 @@ public class DiningTableService {
         boolean duplicate = tableRepository.findByTableNumber(number)
                 .filter(match -> !match.getTableId().equals(tableId))
                 .isPresent();
-        Assert.state(!duplicate, "Table number already exists: " + number);
+        if (duplicate) {
+            throw new ResourceConflictException("Table number already exists: " + number);
+        }
     }
 }

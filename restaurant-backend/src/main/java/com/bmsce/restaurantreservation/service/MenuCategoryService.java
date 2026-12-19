@@ -1,7 +1,6 @@
 package com.bmsce.restaurantreservation.service;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -9,6 +8,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
 import com.bmsce.restaurantreservation.entity.MenuCategory;
+import com.bmsce.restaurantreservation.exception.InvalidRequestException;
+import com.bmsce.restaurantreservation.exception.ResourceConflictException;
+import com.bmsce.restaurantreservation.exception.ResourceNotFoundException;
 import com.bmsce.restaurantreservation.repository.MenuCategoryRepository;
 import com.bmsce.restaurantreservation.repository.MenuItemRepository;
 
@@ -28,7 +30,9 @@ public class MenuCategoryService {
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public MenuCategory createMenuCategory(MenuCategory category) {
         Assert.notNull(category, "Category is required");
-        Assert.isNull(category.getCategoryId(), "New categories must not have an ID");
+        if (category.getCategoryId() != null) {
+            throw new InvalidRequestException("categoryId", "New categories must not have an ID");
+        }
         validate(category, null);
         category.setCategoryName(category.getCategoryName().strip());
         return categoryRepository.save(category);
@@ -40,7 +44,7 @@ public class MenuCategoryService {
 
     public MenuCategory getMenuCategoryById(Integer categoryId) {
         return categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new NoSuchElementException("Category not found with ID: " + categoryId));
+                .orElseThrow(() -> new ResourceNotFoundException("Category", categoryId));
     }
 
     @Transactional(isolation = Isolation.SERIALIZABLE)
@@ -57,7 +61,9 @@ public class MenuCategoryService {
     @Transactional
     public void deleteMenuCategory(Integer categoryId) {
         MenuCategory category = getMenuCategoryById(categoryId);
-        Assert.state(!itemRepository.existsByCategory(category), "Category is referenced by menu items");
+        if (itemRepository.existsByCategory(category)) {
+            throw new ResourceConflictException("Category is referenced by menu items");
+        }
         categoryRepository.delete(category);
     }
 
@@ -69,6 +75,8 @@ public class MenuCategoryService {
         boolean duplicate = categoryRepository.findByCategoryNameIgnoreCase(name)
                 .filter(match -> !match.getCategoryId().equals(categoryId))
                 .isPresent();
-        Assert.state(!duplicate, "Category name already exists: " + name);
+        if (duplicate) {
+            throw new ResourceConflictException("Category name already exists");
+        }
     }
 }

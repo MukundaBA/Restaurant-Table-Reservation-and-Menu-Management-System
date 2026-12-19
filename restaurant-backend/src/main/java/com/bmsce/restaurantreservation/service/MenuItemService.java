@@ -2,7 +2,6 @@ package com.bmsce.restaurantreservation.service;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +9,8 @@ import org.springframework.util.Assert;
 
 import com.bmsce.restaurantreservation.entity.MenuCategory;
 import com.bmsce.restaurantreservation.entity.MenuItem;
+import com.bmsce.restaurantreservation.exception.InvalidRequestException;
+import com.bmsce.restaurantreservation.exception.ResourceNotFoundException;
 import com.bmsce.restaurantreservation.repository.MenuCategoryRepository;
 import com.bmsce.restaurantreservation.repository.MenuItemRepository;
 
@@ -28,7 +29,9 @@ public class MenuItemService {
     @Transactional
     public MenuItem createMenuItem(MenuItem item) {
         Assert.notNull(item, "Menu item is required");
-        Assert.isNull(item.getItemId(), "New menu items must not have an ID");
+        if (item.getItemId() != null) {
+            throw new InvalidRequestException("itemId", "New menu items must not have an ID");
+        }
         item.setCategory(validateAndFindCategory(item));
         return itemRepository.save(item);
     }
@@ -39,7 +42,7 @@ public class MenuItemService {
 
     public MenuItem getMenuItemById(Integer itemId) {
         return itemRepository.findById(itemId)
-                .orElseThrow(() -> new NoSuchElementException("Menu item not found with ID: " + itemId));
+                .orElseThrow(() -> new ResourceNotFoundException("Menu item", itemId));
     }
 
     @Transactional
@@ -68,12 +71,16 @@ public class MenuItemService {
         Assert.isTrue(item.getAvailabilityStatus().length() <= 30, "Availability status exceeds 30 characters");
         BigDecimal price = item.getPrice();
         Assert.isTrue(price != null && price.signum() > 0, "Price must be positive");
-        Assert.isTrue(price.stripTrailingZeros().scale() <= 2 && price.compareTo(new BigDecimal("99999999.99")) <= 0,
-                "Price must fit DECIMAL(10,2)");
+        if (price.stripTrailingZeros().scale() > 2 || price.compareTo(new BigDecimal("99999999.99")) > 0) {
+            throw new InvalidRequestException("price",
+                    "Price cannot exceed 99999999.99 or have more than two decimal places");
+        }
         Assert.notNull(item.getCategory(), "Category is required");
         Integer categoryId = item.getCategory().getCategoryId();
-        Assert.notNull(categoryId, "Category ID is required");
+        if (categoryId == null) {
+            throw new InvalidRequestException("category.categoryId", "Category ID is required");
+        }
         return categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new NoSuchElementException("Category not found with ID: " + categoryId));
+                .orElseThrow(() -> new ResourceNotFoundException("Category", categoryId));
     }
 }
