@@ -6,6 +6,8 @@ import { AppRoutingModule } from './app-routing-module';
 import { App } from './app';
 import { SharedModule } from './shared/shared.module';
 import { DashboardModule } from './features/dashboard/dashboard.module';
+import { MenuCategoriesModule } from './features/menu-categories/menu-categories.module';
+import { MenuItemsModule } from './features/menu-items/menu-items.module';
 import { ShellComponent } from './layout/shell/shell.component';
 import { SidebarComponent } from './layout/sidebar/sidebar.component';
 import { HeaderComponent } from './layout/header/header.component';
@@ -20,7 +22,14 @@ import { apiErrorInterceptor } from './core/interceptors/api-error.interceptor';
     HeaderComponent,
     StagePlaceholderComponent,
   ],
-  imports: [BrowserModule, SharedModule, DashboardModule, AppRoutingModule],
+  imports: [
+    BrowserModule,
+    SharedModule,
+    DashboardModule,
+    MenuCategoriesModule,
+    MenuItemsModule,
+    AppRoutingModule,
+  ],
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(withInterceptors([apiErrorInterceptor])),

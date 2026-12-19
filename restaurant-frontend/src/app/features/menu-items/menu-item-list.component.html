@@ -1,0 +1,192 @@
+<div class="rm-page-header">
+  <div>
+    <h1 class="rm-page-title">Menu Items</h1>
+    <p class="rm-page-subtitle">Manage dishes, pricing, categories, dietary labels, and availability</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="button" class="btn btn-light border" [disabled]="loading" (click)="loadData()">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </button>
+    <a routerLink="/menu-items/new" class="btn btn-brand">
+      <i class="bi bi-plus-lg me-1"></i>Add Menu Item
+    </a>
+  </div>
+</div>
+
+<app-error-banner
+  title="Failed to load menu items"
+  [message]="errorMessage"
+  [showRetry]="true"
+  (retry)="loadData()"
+></app-error-banner>
+
+<div class="rm-card overflow-hidden">
+  <div class="p-3 border-bottom bg-white">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-lg-4">
+        <app-search-bar
+          [value]="searchTerm"
+          placeholder="Search dish, dietary label, category..."
+          (valueChange)="onSearchChange($event)"
+        ></app-search-bar>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <select
+          class="form-select"
+          aria-label="Filter by category"
+          [(ngModel)]="categoryFilter"
+          (ngModelChange)="onFilterChange()"
+        >
+          <option value="ALL">All Categories</option>
+          @for (cat of categories; track cat.categoryId) {
+            <option [value]="cat.categoryId">{{ cat.categoryName }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <select
+          class="form-select"
+          aria-label="Filter by availability"
+          [(ngModel)]="statusFilter"
+          (ngModelChange)="onFilterChange()"
+        >
+          <option value="ALL">All Availability</option>
+          <option value="AVAILABLE">Available</option>
+          <option value="UNAVAILABLE">Unavailable</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-4 col-lg-2">
+        <select
+          class="form-select"
+          aria-label="Sort menu items"
+          [(ngModel)]="sortBy"
+          (ngModelChange)="onFilterChange()"
+        >
+          <option value="name">Name (A–Z)</option>
+          <option value="price-asc">Price (Low–High)</option>
+          <option value="price-desc">Price (High–Low)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (loading && items.length === 0) {
+    <app-loading-spinner message="Loading menu items..."></app-loading-spinner>
+  } @else if (filteredItems.length === 0) {
+    <app-empty-state
+      icon="bi-journal-richtext"
+      [title]="items.length === 0 ? 'No menu items yet' : 'No matching menu items'"
+      [description]="
+        items.length === 0
+          ? 'Add dishes to your menu categories with pricing and dietary tags.'
+          : 'Try adjusting your search or filter selections.'
+      "
+    >
+      @if (items.length === 0) {
+        <a routerLink="/menu-items/new" class="btn btn-sm btn-brand">
+          <i class="bi bi-plus-lg me-1"></i>Add Menu Item
+        </a>
+      }
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table rm-table mb-0">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Category</th>
+            <th>Dietary</th>
+            <th class="text-end">Price</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of pagedItems; track item.itemId) {
+            <tr>
+              <td>
+                <a
+                  [routerLink]="['/menu-items', item.itemId]"
+                  class="fw-semibold text-decoration-none text-dark"
+                >
+                  {{ item.itemName }}
+                </a>
+                @if (item.description) {
+                  <div class="small text-muted text-truncate" style="max-width: 280px;">
+                    {{ item.description }}
+                  </div>
+                }
+              </td>
+              <td>
+                <a
+                  [routerLink]="['/menu-categories', item.category.categoryId]"
+                  class="text-decoration-none text-secondary"
+                >
+                  {{ item.category.categoryName || 'Category #' + item.category.categoryId }}
+                </a>
+              </td>
+              <td>
+                @if (item.dietaryLabel) {
+                  <span class="rm-badge rm-badge-neutral">{{ item.dietaryLabel }}</span>
+                } @else {
+                  <span class="text-muted">—</span>
+                }
+              </td>
+              <td class="text-end fw-semibold">{{ item.price | currency: 'INR' }}</td>
+              <td><app-status-badge [status]="item.availabilityStatus"></app-status-badge></td>
+              <td class="text-end text-nowrap">
+                <a
+                  [routerLink]="['/menu-items', item.itemId]"
+                  class="btn btn-sm btn-light border me-1"
+                  title="View details"
+                >
+                  <i class="bi bi-eye"></i>
+                </a>
+                <a
+                  [routerLink]="['/menu-items', item.itemId, 'edit']"
+                  class="btn btn-sm btn-light border me-1"
+                  title="Edit item"
+                >
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-light border me-1"
+                  [title]="item.availabilityStatus === 'AVAILABLE' ? 'Mark unavailable' : 'Mark available'"
+                  [disabled]="busyId === item.itemId"
+                  (click)="toggleAvailability(item)"
+                >
+                  <i
+                    class="bi"
+                    [ngClass]="
+                      item.availabilityStatus === 'AVAILABLE'
+                        ? 'bi-toggle-on text-success'
+                        : 'bi-toggle-off text-muted'
+                    "
+                  ></i>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  title="Delete item"
+                  [disabled]="busyId === item.itemId"
+                  (click)="deleteItem(item)"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [totalItems]="filteredItems.length"
+      [pageSize]="pageSize"
+      [currentPage]="currentPage"
+      (pageChange)="currentPage = $event"
+      (pageSizeChange)="onPageSizeChange($event)"
+    ></app-pagination>
+  }
+</div>

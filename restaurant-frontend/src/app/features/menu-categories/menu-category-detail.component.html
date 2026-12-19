@@ -1,0 +1,111 @@
+<div class="rm-page-header">
+  <div>
+    <h1 class="rm-page-title">{{ category?.categoryName || 'Category Details' }}</h1>
+    <p class="rm-page-subtitle">Category metadata and associated menu items</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a routerLink="/menu-categories" class="btn btn-light border">
+      <i class="bi bi-arrow-left me-1"></i>Back
+    </a>
+    @if (category) {
+      <a [routerLink]="['/menu-categories', category.categoryId, 'edit']" class="btn btn-outline-brand">
+        <i class="bi bi-pencil me-1"></i>Edit
+      </a>
+      <button type="button" class="btn btn-outline-danger" (click)="deleteCategory()">
+        <i class="bi bi-trash me-1"></i>Delete
+      </button>
+    }
+  </div>
+</div>
+
+<app-error-banner title="Unable to load category" [message]="errorMessage"></app-error-banner>
+
+@if (loading) {
+  <div class="rm-card">
+    <app-loading-spinner message="Loading category details..."></app-loading-spinner>
+  </div>
+} @else if (category) {
+  <div class="row g-4">
+    <div class="col-12 col-lg-4">
+      <div class="rm-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="rm-section-label">Category Info</span>
+          <app-status-badge [status]="category.active"></app-status-badge>
+        </div>
+        <dl class="mb-0">
+          <dt class="small text-muted">Category ID</dt>
+          <dd class="fw-medium">#{{ category.categoryId }}</dd>
+          <dt class="small text-muted">Name</dt>
+          <dd class="fw-semibold">{{ category.categoryName }}</dd>
+          <dt class="small text-muted">Description</dt>
+          <dd class="mb-0 text-secondary">{{ category.description || 'No description provided.' }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-8">
+      <div class="rm-card overflow-hidden">
+        <div class="d-flex align-items-center justify-content-between p-3 border-bottom">
+          <div>
+            <h2 class="h6 fw-bold mb-0">Menu Items ({{ items.length }})</h2>
+            <p class="small text-muted mb-0">Dishes currently assigned to this category</p>
+          </div>
+          <a
+            routerLink="/menu-items/new"
+            [queryParams]="{ categoryId: category.categoryId }"
+            class="btn btn-sm btn-brand"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Add Item
+          </a>
+        </div>
+
+        @if (items.length === 0) {
+          <app-empty-state
+            icon="bi-journal-richtext"
+            title="No items in this category"
+            description="Add a menu item to assign it here."
+          ></app-empty-state>
+        } @else {
+          <div class="table-responsive">
+            <table class="table rm-table mb-0">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Dietary</th>
+                  <th class="text-end">Price</th>
+                  <th>Status</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of items; track item.itemId) {
+                  <tr>
+                    <td>
+                      <a
+                        [routerLink]="['/menu-items', item.itemId]"
+                        class="fw-semibold text-decoration-none text-dark"
+                      >
+                        {{ item.itemName }}
+                      </a>
+                    </td>
+                    <td class="text-muted">{{ item.dietaryLabel || '—' }}</td>
+                    <td class="text-end fw-semibold">{{ item.price | currency: 'INR' }}</td>
+                    <td><app-status-badge [status]="item.availabilityStatus"></app-status-badge></td>
+                    <td class="text-end">
+                      <a
+                        [routerLink]="['/menu-items', item.itemId, 'edit']"
+                        class="btn btn-sm btn-light border"
+                      >
+                        <i class="bi bi-pencil"></i>
+                      </a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

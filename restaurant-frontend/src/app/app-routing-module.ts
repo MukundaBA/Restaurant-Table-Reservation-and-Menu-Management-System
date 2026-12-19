@@ -2,6 +2,12 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { StagePlaceholderComponent } from './layout/stage-placeholder/stage-placeholder.component';
 import { DashboardComponent } from './features/dashboard/dashboard.component';
+import { MenuCategoryListComponent } from './features/menu-categories/menu-category-list.component';
+import { MenuCategoryFormComponent } from './features/menu-categories/menu-category-form.component';
+import { MenuCategoryDetailComponent } from './features/menu-categories/menu-category-detail.component';
+import { MenuItemListComponent } from './features/menu-items/menu-item-list.component';
+import { MenuItemFormComponent } from './features/menu-items/menu-item-form.component';
+import { MenuItemDetailComponent } from './features/menu-items/menu-item-detail.component';
 
 const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -9,28 +15,14 @@ const routes: Routes = [
     path: 'dashboard',
     component: DashboardComponent,
   },
-  {
-    path: 'menu-categories',
-    component: StagePlaceholderComponent,
-    data: {
-      title: 'Menu Categories',
-      subtitle: 'Organize starters, mains, desserts, and beverages',
-      icon: 'bi-tags',
-      stage: 'Stage 3',
-      endpoint: '/api/menu-categories',
-    },
-  },
-  {
-    path: 'menu-items',
-    component: StagePlaceholderComponent,
-    data: {
-      title: 'Menu Items',
-      subtitle: 'Manage dishes, pricing, dietary labels, and availability',
-      icon: 'bi-journal-richtext',
-      stage: 'Stage 3',
-      endpoint: '/api/menu-items',
-    },
-  },
+  { path: 'menu-categories', component: MenuCategoryListComponent },
+  { path: 'menu-categories/new', component: MenuCategoryFormComponent },
+  { path: 'menu-categories/:id/edit', component: MenuCategoryFormComponent },
+  { path: 'menu-categories/:id', component: MenuCategoryDetailComponent },
+  { path: 'menu-items', component: MenuItemListComponent },
+  { path: 'menu-items/new', component: MenuItemFormComponent },
+  { path: 'menu-items/:id/edit', component: MenuItemFormComponent },
+  { path: 'menu-items/:id', component: MenuItemDetailComponent },
   {
     path: 'dining-tables',
     component: StagePlaceholderComponent,
