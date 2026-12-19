@@ -1,0 +1,3057 @@
+{
+  "info": {
+    "_postman_id": "f52b4959-b335-4975-8d4d-bc41c4471fc6",
+    "name": "Restaurant Table Reservation System API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Select the local restaurant environment and a future reservationDate. Run each folder in order on a test database. Brackets show expected HTTP status. The create requests save generated IDs. Reservations retain their customer and table after cancellation. See the backend README for verification and cleanup."
+  },
+  "item": [
+    {
+      "name": "Menu Category APIs",
+      "description": "Create, read, edit and remove an unreferenced category.",
+      "item": [
+        {
+          "name": "01 Create category [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-categories"
+              ]
+            },
+            "description": "Create an active category and save categoryId. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryName\": \"Starters {{$randomInt}}\",\n  \"description\": \"Seasonal dishes for sharing\",\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"categoryId\", pm.response.json().categoryId);",
+                  "} else {",
+                  "    pm.environment.unset(\"categoryId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 List categories [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-categories"
+              ]
+            },
+            "description": "The list includes the new category with its saved ID. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "03 Get category [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Retrieve the newly created category by ID. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "04 Update category [200]",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Rename the category while keeping it active. Expected HTTP 200 OK.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryName\": \"Small plates {{categoryId}}\",\n  \"description\": \"Seasonal dishes for sharing\",\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "05 Delete category [204]",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Remove the unreferenced category. Expect an empty response. Expected HTTP 204 No Content."
+          }
+        },
+        {
+          "name": "06 Verify deleted category [404]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "The deleted category ID must now be missing. Expected HTTP 404 Not Found."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Menu Item APIs",
+      "description": "This folder creates a parent category and removes it after the item.",
+      "item": [
+        {
+          "name": "01 Create parent category [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-categories"
+              ]
+            },
+            "description": "Save the ID of a fresh parent category. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryName\": \"Grill {{$randomInt}}\",\n  \"description\": \"Seasonal dishes for sharing\",\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"categoryId\", pm.response.json().categoryId);",
+                  "} else {",
+                  "    pm.environment.unset(\"categoryId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Create menu item [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-items"
+              ]
+            },
+            "description": "Save itemId and check the returned category.categoryId. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemName\": \"Paneer tikka\",\n  \"description\": \"Grilled paneer with mint chutney\",\n  \"category\": {\n    \"categoryId\": {{categoryId}}\n  },\n  \"price\": 185.5,\n  \"dietaryLabel\": \"Vegetarian\",\n  \"availabilityStatus\": \"AVAILABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"itemId\", pm.response.json().itemId);",
+                  "} else {",
+                  "    pm.environment.unset(\"itemId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 List menu items [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-items"
+              ]
+            },
+            "description": "The list includes the new menu item with its saved ID. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "04 Get menu item [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-items",
+                "{{itemId}}"
+              ]
+            },
+            "description": "Retrieve the newly created menu item by ID. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "05 Update menu item [200]",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-items",
+                "{{itemId}}"
+              ]
+            },
+            "description": "Change the price to 195 and set availabilityStatus to UNAVAILABLE. Keep the category. Expected HTTP 200 OK.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemName\": \"Paneer tikka\",\n  \"description\": \"Grilled paneer with mint chutney\",\n  \"category\": {\n    \"categoryId\": {{categoryId}}\n  },\n  \"price\": 195,\n  \"dietaryLabel\": \"Vegetarian\",\n  \"availabilityStatus\": \"UNAVAILABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "06 Delete menu item [204]",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-items",
+                "{{itemId}}"
+              ]
+            },
+            "description": "Remove the unreferenced menu item. Expect an empty response. Expected HTTP 204 No Content."
+          }
+        },
+        {
+          "name": "07 Verify deleted menu item [404]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-items",
+                "{{itemId}}"
+              ]
+            },
+            "description": "The deleted menu item ID must now be missing. Expected HTTP 404 Not Found."
+          }
+        },
+        {
+          "name": "08 Remove parent category [204]",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "The item has been removed, so its parent can now be deleted. Expected HTTP 204 No Content."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dining Table APIs",
+      "description": "Use a dedicated four-seat table for CRUD operations.",
+      "item": [
+        {
+          "name": "01 Create table [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables"
+              ]
+            },
+            "description": "Create table number 41 and save its generated tableId. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tableNumber\": 41,\n  \"seatingCapacity\": 4,\n  \"sectionName\": \"Courtyard\",\n  \"tableStatus\": \"AVAILABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"tableId\", pm.response.json().tableId);",
+                  "} else {",
+                  "    pm.environment.unset(\"tableId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 List tables [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables"
+              ]
+            },
+            "description": "The list includes the new table with its saved ID. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "03 Get table [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables/{{tableId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables",
+                "{{tableId}}"
+              ]
+            },
+            "description": "Retrieve the newly created table by ID. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "04 Update table [200]",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables/{{tableId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables",
+                "{{tableId}}"
+              ]
+            },
+            "description": "Change seatingCapacity to 6 and tableStatus to MAINTENANCE. Expected HTTP 200 OK.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tableNumber\": 41,\n  \"seatingCapacity\": 6,\n  \"sectionName\": \"Courtyard\",\n  \"tableStatus\": \"MAINTENANCE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "05 Delete table [204]",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables/{{tableId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables",
+                "{{tableId}}"
+              ]
+            },
+            "description": "Remove the unreferenced table. Expect an empty response. Expected HTTP 204 No Content."
+          }
+        },
+        {
+          "name": "06 Verify deleted table [404]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables/{{tableId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables",
+                "{{tableId}}"
+              ]
+            },
+            "description": "The deleted table ID must now be missing. Expected HTTP 404 Not Found."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer APIs",
+      "description": "Exercise CRUD on a guest without any reservations.",
+      "item": [
+        {
+          "name": "01 Create customer [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "description": "Register a customer and save customerId. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Isha Rao\",\n  \"phone\": \"+91 98765 43210\",\n  \"email\": \"isha.rao@example.org\",\n  \"notes\": \"Window seat preferred\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"customerId\", pm.response.json().customerId);",
+                  "} else {",
+                  "    pm.environment.unset(\"customerId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 List customers [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "description": "The list includes the new customer with its saved ID. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "03 Get customer [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "description": "Retrieve the newly created customer by ID. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "04 Update customer [200]",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "description": "Update the seating preference in notes. Expected HTTP 200 OK.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Isha Rao\",\n  \"phone\": \"+91 98765 43210\",\n  \"email\": \"isha.rao@example.org\",\n  \"notes\": \"Prefers the courtyard\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "05 Delete customer [204]",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "description": "Remove the unreferenced customer. Expect an empty response. Expected HTTP 204 No Content."
+          }
+        },
+        {
+          "name": "06 Verify deleted customer [404]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "description": "The deleted customer ID must now be missing. Expected HTTP 404 Not Found."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reservation APIs",
+      "description": "Create related records, test all eight reservation routes and read back a logical deletion.",
+      "item": [
+        {
+          "name": "01 Create customer [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "description": "Register a guest for this folder and save customerId. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Kiran Nair\",\n  \"phone\": \"+91 98765 43210\",\n  \"email\": \"kiran.nair@example.org\",\n  \"notes\": \"Postman {{runTag}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"customerId\", pm.response.json().customerId);",
+                  "} else {",
+                  "    pm.environment.unset(\"customerId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Create available table [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables"
+              ]
+            },
+            "description": "Create an AVAILABLE four-seat table. Its number uses a folder prefix and the new customer ID. Save tableId. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tableNumber\": 1{{customerId}},\n  \"seatingCapacity\": 4,\n  \"sectionName\": \"Terrace {{runTag}}\",\n  \"tableStatus\": \"AVAILABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"tableId\", pm.response.json().tableId);",
+                  "} else {",
+                  "    pm.environment.unset(\"tableId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Check open slot [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/availability?reservationDate={{reservationDate}}&startTime=18:00&endTime=20:00&guestCount=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "reservationDate",
+                  "value": "{{reservationDate}}"
+                },
+                {
+                  "key": "startTime",
+                  "value": "18:00"
+                },
+                {
+                  "key": "endTime",
+                  "value": "20:00"
+                },
+                {
+                  "key": "guestCount",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": "The list for 18:00 to 20:00 must include the saved tableId. Other tables may appear. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "04 Create reservation [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "Book the saved table for two guests. Expect CONFIRMED and save reservationId. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": {\n    \"customerId\": {{customerId}}\n  },\n  \"diningTable\": {\n    \"tableId\": {{tableId}}\n  },\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"18:00\",\n  \"endTime\": \"20:00\",\n  \"guestCount\": 2,\n  \"specialRequest\": \"Window seat if possible\",\n  \"reservationCode\": \"PM-{{runTag}}-{{customerId}}-A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"reservationId\", pm.response.json().reservationId);",
+                  "} else {",
+                  "    pm.environment.unset(\"reservationId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 List reservations [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "The list includes the new reservation with its saved ID. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "06 Get reservation [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "{{reservationId}}"
+              ]
+            },
+            "description": "Retrieve the newly created reservation by ID. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "07 Update reservation [200]",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "{{reservationId}}"
+              ]
+            },
+            "description": "Increase guestCount to 3. The code and CONFIRMED status remain unchanged. Expected HTTP 200 OK.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": {\n    \"customerId\": {{customerId}}\n  },\n  \"diningTable\": {\n    \"tableId\": {{tableId}}\n  },\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"18:00\",\n  \"endTime\": \"20:00\",\n  \"guestCount\": 3,\n  \"specialRequest\": \"Window seat if possible\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "08 Delete reservation [204]",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "{{reservationId}}"
+              ]
+            },
+            "description": "Cancel the reservation. Expect an empty response and a retained record. Expected HTTP 204 No Content."
+          }
+        },
+        {
+          "name": "09 Verify logical cancellation [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "{{reservationId}}"
+              ]
+            },
+            "description": "Read the same reservationId and verify CANCELLED. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "10 Book released slot [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "Save a separate CONFIRMED booking as replacementId. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": {\n    \"customerId\": {{customerId}}\n  },\n  \"diningTable\": {\n    \"tableId\": {{tableId}}\n  },\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"18:00\",\n  \"endTime\": \"20:00\",\n  \"guestCount\": 2,\n  \"specialRequest\": \"Window seat if possible\",\n  \"reservationCode\": \"PM-{{runTag}}-{{customerId}}-B\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"replacementId\", pm.response.json().reservationId);",
+                  "} else {",
+                  "    pm.environment.unset(\"replacementId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 Check in replacement [200]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{replacementId}}/check-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "{{replacementId}}",
+                "check-in"
+              ]
+            },
+            "description": "The replacement must now have status CHECKED_IN. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "12 Cancel replacement [200]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{replacementId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "{{replacementId}}",
+                "cancel"
+              ]
+            },
+            "description": "Explicitly cancel the replacement and verify CANCELLED. Expected HTTP 200 OK."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reservation Workflow Tests",
+      "description": "Run from step 01. Steps 01 to 12 cover the booking lifecycle. Further steps check blocked slots, invalid references, capacity and maintenance.",
+      "item": [
+        {
+          "name": "01 Create customer [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "description": "Register a guest for this folder and save customerId. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Meera Shah\",\n  \"phone\": \"+91 98765 43210\",\n  \"email\": \"meera.shah@example.org\",\n  \"notes\": \"Postman {{runTag}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"customerId\", pm.response.json().customerId);",
+                  "} else {",
+                  "    pm.environment.unset(\"customerId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Create available table [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables"
+              ]
+            },
+            "description": "Create an AVAILABLE four-seat table. Its number uses a folder prefix and the new customer ID. Save tableId. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tableNumber\": 2{{customerId}},\n  \"seatingCapacity\": 4,\n  \"sectionName\": \"Terrace {{runTag}}\",\n  \"tableStatus\": \"AVAILABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"tableId\", pm.response.json().tableId);",
+                  "} else {",
+                  "    pm.environment.unset(\"tableId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Check initial availability [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/availability?reservationDate={{reservationDate}}&startTime=18:00&endTime=20:00&guestCount=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "reservationDate",
+                  "value": "{{reservationDate}}"
+                },
+                {
+                  "key": "startTime",
+                  "value": "18:00"
+                },
+                {
+                  "key": "endTime",
+                  "value": "20:00"
+                },
+                {
+                  "key": "guestCount",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": "The list for 18:00 to 20:00 must include the saved tableId. Other tables may appear. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "04 Reserve table [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "Confirm the 18:00 to 20:00 booking for two guests and save reservationId. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": {\n    \"customerId\": {{customerId}}\n  },\n  \"diningTable\": {\n    \"tableId\": {{tableId}}\n  },\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"18:00\",\n  \"endTime\": \"20:00\",\n  \"guestCount\": 2,\n  \"specialRequest\": \"Window seat if possible\",\n  \"reservationCode\": \"PM-{{runTag}}-{{customerId}}-A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"reservationId\", pm.response.json().reservationId);",
+                  "} else {",
+                  "    pm.environment.unset(\"reservationId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Find reservation in list [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "Find the saved reservationId with CONFIRMED status and matching customer and table IDs. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "06 Exclude overlapping slot [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/availability?reservationDate={{reservationDate}}&startTime=19:00&endTime=21:00&guestCount=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "reservationDate",
+                  "value": "{{reservationDate}}"
+                },
+                {
+                  "key": "startTime",
+                  "value": "19:00"
+                },
+                {
+                  "key": "endTime",
+                  "value": "21:00"
+                },
+                {
+                  "key": "guestCount",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": "The list for 19:00 to 21:00 must exclude the saved tableId. Other tables may appear. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "07 Allow consecutive slot [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/availability?reservationDate={{reservationDate}}&startTime=20:00&endTime=21:00&guestCount=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "reservationDate",
+                  "value": "{{reservationDate}}"
+                },
+                {
+                  "key": "startTime",
+                  "value": "20:00"
+                },
+                {
+                  "key": "endTime",
+                  "value": "21:00"
+                },
+                {
+                  "key": "guestCount",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": "The list for 20:00 to 21:00 must include the saved tableId. Other tables may appear. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "08 Reject overlapping booking [409]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "A different code must still be rejected for an overlapping interval. Expected HTTP 409 Conflict.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": {\n    \"customerId\": {{customerId}}\n  },\n  \"diningTable\": {\n    \"tableId\": {{tableId}}\n  },\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"19:00\",\n  \"endTime\": \"21:00\",\n  \"guestCount\": 2,\n  \"specialRequest\": \"Window seat if possible\",\n  \"reservationCode\": \"PM-{{runTag}}-{{customerId}}-C\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "09 Cancel original [200]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "{{reservationId}}",
+                "cancel"
+              ]
+            },
+            "description": "Expect CANCELLED for the original reservationId. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "10 Check released slot [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/availability?reservationDate={{reservationDate}}&startTime=18:00&endTime=20:00&guestCount=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "reservationDate",
+                  "value": "{{reservationDate}}"
+                },
+                {
+                  "key": "startTime",
+                  "value": "18:00"
+                },
+                {
+                  "key": "endTime",
+                  "value": "20:00"
+                },
+                {
+                  "key": "guestCount",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": "The list for 18:00 to 20:00 must include the saved tableId. Other tables may appear. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "11 Reserve released slot [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "Save a different CONFIRMED reservationId as replacementId for the same slot. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": {\n    \"customerId\": {{customerId}}\n  },\n  \"diningTable\": {\n    \"tableId\": {{tableId}}\n  },\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"18:00\",\n  \"endTime\": \"20:00\",\n  \"guestCount\": 2,\n  \"specialRequest\": \"Window seat if possible\",\n  \"reservationCode\": \"PM-{{runTag}}-{{customerId}}-B\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"replacementId\", pm.response.json().reservationId);",
+                  "} else {",
+                  "    pm.environment.unset(\"replacementId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 Check in replacement [200]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{replacementId}}/check-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "{{replacementId}}",
+                "check-in"
+              ]
+            },
+            "description": "Expect CHECKED_IN for replacementId. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "13 Exclude checked-in table [200]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/availability?reservationDate={{reservationDate}}&startTime=19:00&endTime=21:00&guestCount=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "reservationDate",
+                  "value": "{{reservationDate}}"
+                },
+                {
+                  "key": "startTime",
+                  "value": "19:00"
+                },
+                {
+                  "key": "endTime",
+                  "value": "21:00"
+                },
+                {
+                  "key": "guestCount",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": "The list for 19:00 to 21:00 must exclude the saved tableId. Other tables may appear. Expected HTTP 200 OK."
+          }
+        },
+        {
+          "name": "14 Reject cancelled check-in [409]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}/check-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "{{reservationId}}",
+                "check-in"
+              ]
+            },
+            "description": "The original reservation remains cancelled. Expected HTTP 409 Conflict."
+          }
+        },
+        {
+          "name": "15 Reject five guests at four seats [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "Use a free interval. Expect a guestCount capacity error. Expected HTTP 400 Bad Request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": {\n    \"customerId\": {{customerId}}\n  },\n  \"diningTable\": {\n    \"tableId\": {{tableId}}\n  },\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"20:00\",\n  \"endTime\": \"21:00\",\n  \"guestCount\": 5,\n  \"specialRequest\": \"Window seat if possible\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "16 Reject unknown customer [404]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "The referenced customer does not exist. Expected HTTP 404 Not Found.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": {\n    \"customerId\": 2147483647\n  },\n  \"diningTable\": {\n    \"tableId\": {{tableId}}\n  },\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"20:00\",\n  \"endTime\": \"21:00\",\n  \"guestCount\": 2,\n  \"specialRequest\": \"Window seat if possible\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "17 Reject unknown table [404]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "The referenced dining table does not exist. Expected HTTP 404 Not Found.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": {\n    \"customerId\": {{customerId}}\n  },\n  \"diningTable\": {\n    \"tableId\": 2147483647\n  },\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"20:00\",\n  \"endTime\": \"21:00\",\n  \"guestCount\": 2,\n  \"specialRequest\": \"Window seat if possible\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "18 Create maintenance table [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables"
+              ]
+            },
+            "description": "Save a separate table under maintenance. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tableNumber\": 51,\n  \"seatingCapacity\": 4,\n  \"sectionName\": \"Rooftop\",\n  \"tableStatus\": \"MAINTENANCE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"maintenanceTableId\", pm.response.json().tableId);",
+                  "} else {",
+                  "    pm.environment.unset(\"maintenanceTableId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 Reject maintenance booking [409]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "The maintenance table is unavailable, even for a free interval. Expected HTTP 409 Conflict.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": {\n    \"customerId\": {{customerId}}\n  },\n  \"diningTable\": {\n    \"tableId\": {{maintenanceTableId}}\n  },\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"18:00\",\n  \"endTime\": \"20:00\",\n  \"guestCount\": 2,\n  \"specialRequest\": \"Window seat if possible\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "20 Remove maintenance table [204]",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables/{{maintenanceTableId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables",
+                "{{maintenanceTableId}}"
+              ]
+            },
+            "description": "The rejected booking must leave the maintenance table unreferenced. Expected HTTP 204 No Content."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Error and Validation Tests",
+      "description": "Create fresh references first. For each failure compare the HTTP status, message, path and any field errors with the description.",
+      "item": [
+        {
+          "name": "01 Create customer [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "description": "Register a guest for this folder and save customerId. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Arjun Das\",\n  \"phone\": \"+91 98765 43210\",\n  \"email\": \"arjun.das@example.org\",\n  \"notes\": \"Postman {{runTag}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"customerId\", pm.response.json().customerId);",
+                  "} else {",
+                  "    pm.environment.unset(\"customerId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Create available table [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables"
+              ]
+            },
+            "description": "Create an AVAILABLE four-seat table. Its number uses a folder prefix and the new customer ID. Save tableId. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tableNumber\": 3{{customerId}},\n  \"seatingCapacity\": 4,\n  \"sectionName\": \"Terrace {{runTag}}\",\n  \"tableStatus\": \"AVAILABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"tableId\", pm.response.json().tableId);",
+                  "} else {",
+                  "    pm.environment.unset(\"tableId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Create reference booking [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "Create a confirmed booking for the duplicate-code and deletion checks. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": {\n    \"customerId\": {{customerId}}\n  },\n  \"diningTable\": {\n    \"tableId\": {{tableId}}\n  },\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"18:00\",\n  \"endTime\": \"20:00\",\n  \"guestCount\": 2,\n  \"specialRequest\": \"Window seat if possible\",\n  \"reservationCode\": \"PM-{{runTag}}-{{customerId}}-A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"reservationId\", pm.response.json().reservationId);",
+                  "} else {",
+                  "    pm.environment.unset(\"reservationId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Create reference category [201]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-categories"
+              ]
+            },
+            "description": "Use a real category so the invalid prices are the only item errors. Expected HTTP 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryName\": \"Tandoor {{$randomInt}}\",\n  \"description\": \"Seasonal dishes for sharing\",\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set(\"categoryId\", pm.response.json().categoryId);",
+                  "} else {",
+                  "    pm.environment.unset(\"categoryId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Missing required fields [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-categories"
+              ]
+            },
+            "description": "Expect validationErrors for categoryName and active. Expected HTTP 400 Bad Request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "06 Invalid email [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "description": "Expect validationErrors for email. Expected HTTP 400 Bad Request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Anita Roy\",\n  \"phone\": \"9876543210\",\n  \"email\": \"invalid-address\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "07 Invalid phone [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "description": "Expect validationErrors for phone. Expected HTTP 400 Bad Request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Anita Roy\",\n  \"phone\": \"12-abc\",\n  \"email\": \"anita@example.org\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "08 Zero item price [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-items"
+              ]
+            },
+            "description": "Expect validationErrors for price. Expected HTTP 400 Bad Request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemName\": \"Paneer tikka\",\n  \"description\": \"Grilled paneer with mint chutney\",\n  \"category\": {\n    \"categoryId\": {{categoryId}}\n  },\n  \"price\": 0,\n  \"dietaryLabel\": \"Vegetarian\",\n  \"availabilityStatus\": \"AVAILABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "09 Negative item price [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-items"
+              ]
+            },
+            "description": "Expect validationErrors for price. Expected HTTP 400 Bad Request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemName\": \"Paneer tikka\",\n  \"description\": \"Grilled paneer with mint chutney\",\n  \"category\": {\n    \"categoryId\": {{categoryId}}\n  },\n  \"price\": -1,\n  \"dietaryLabel\": \"Vegetarian\",\n  \"availabilityStatus\": \"AVAILABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10 Zero seating capacity [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables"
+              ]
+            },
+            "description": "Expect validationErrors for seatingCapacity. Expected HTTP 400 Bad Request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tableNumber\": 61,\n  \"seatingCapacity\": 0,\n  \"sectionName\": \"Courtyard\",\n  \"tableStatus\": \"AVAILABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "11 Negative seating capacity [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables"
+              ]
+            },
+            "description": "Expect validationErrors for seatingCapacity. Expected HTTP 400 Bad Request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tableNumber\": 61,\n  \"seatingCapacity\": -1,\n  \"sectionName\": \"Courtyard\",\n  \"tableStatus\": \"AVAILABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "12 Invalid reservation interval [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "The start must precede the end. Expect validationErrors for endTime. Expected HTTP 400 Bad Request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": {\n    \"customerId\": {{customerId}}\n  },\n  \"diningTable\": {\n    \"tableId\": {{tableId}}\n  },\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"21:00\",\n  \"endTime\": \"20:00\",\n  \"guestCount\": 2,\n  \"specialRequest\": \"Window seat if possible\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "13 Duplicate table number [409]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables"
+              ]
+            },
+            "description": "The table number from step 02 already exists. Expected HTTP 409 Conflict.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tableNumber\": 3{{customerId}},\n  \"seatingCapacity\": 4,\n  \"sectionName\": \"Courtyard\",\n  \"tableStatus\": \"AVAILABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "14 Duplicate reservation code [409]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "Reuse the code from step 03 in a non-overlapping slot to isolate the duplicate. Expected HTTP 409 Conflict.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": {\n    \"customerId\": {{customerId}}\n  },\n  \"diningTable\": {\n    \"tableId\": {{tableId}}\n  },\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"20:00\",\n  \"endTime\": \"21:00\",\n  \"guestCount\": 2,\n  \"specialRequest\": \"Window seat if possible\",\n  \"reservationCode\": \"PM-{{runTag}}-{{customerId}}-A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "15 Missing resource ID [404]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/2147483647",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "2147483647"
+              ]
+            },
+            "description": "A positive ID with no corresponding reservation returns a missing-resource error. Expected HTTP 404 Not Found."
+          }
+        },
+        {
+          "name": "16 Invalid URL ID [400]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "abc"
+              ]
+            },
+            "description": "A non-numeric URL ID must yield validationErrors for id. Expected HTTP 400 Bad Request."
+          }
+        },
+        {
+          "name": "17 Nonpositive URL ID [400]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables/0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables",
+                "0"
+              ]
+            },
+            "description": "Zero must yield validationErrors for id. Expected HTTP 400 Bad Request."
+          }
+        },
+        {
+          "name": "18 Missing customer ID [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations"
+              ]
+            },
+            "description": "An empty customer reference must yield validationErrors for customer.customerId. Expected HTTP 400 Bad Request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": {},\n  \"diningTable\": {\n    \"tableId\": {{tableId}}\n  },\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"18:00\",\n  \"endTime\": \"20:00\",\n  \"guestCount\": 2,\n  \"specialRequest\": \"Window seat if possible\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "19 Missing availability parameter [400]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/availability?reservationDate={{reservationDate}}&startTime=18:00&endTime=20:00",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "reservationDate",
+                  "value": "{{reservationDate}}"
+                },
+                {
+                  "key": "startTime",
+                  "value": "18:00"
+                },
+                {
+                  "key": "endTime",
+                  "value": "20:00"
+                }
+              ]
+            },
+            "description": "Expect validationErrors for guestCount. Expected HTTP 400 Bad Request."
+          }
+        },
+        {
+          "name": "20 Protect referenced customer [409]",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "description": "A customer with a reservation cannot be deleted. Expected HTTP 409 Conflict."
+          }
+        },
+        {
+          "name": "21 Protect referenced table [409]",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dining-tables/{{tableId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dining-tables",
+                "{{tableId}}"
+              ]
+            },
+            "description": "A table with a reservation cannot be deleted. Expected HTTP 409 Conflict."
+          }
+        },
+        {
+          "name": "22 Malformed JSON [400]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "description": "This incomplete JSON is intentional. Expect a safe malformed-body error. Expected HTTP 400 Bad Request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"customerName\":\"Anita Roy\",\"phone\":",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "23 Unsupported method [405]",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "description": "The response should include an Allow header listing GET and POST. Expected HTTP 405 Method Not Allowed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "24 Remove reference category [204]",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Neither invalid menu item should have been inserted. Expected HTTP 204 No Content."
+          }
+        },
+        {
+          "name": "25 Cancel reference booking [200]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "{{reservationId}}",
+                "cancel"
+              ]
+            },
+            "description": "Release the original time slot. The cancelled row remains linked to its parents. Expected HTTP 200 OK."
+          }
+        }
+      ]
+    }
+  ]
+}
