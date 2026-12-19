@@ -1,0 +1,14 @@
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
+
+# Backend build
+restaurant-backend/target/
+
+# Frontend build / deps
+restaurant-frontend/node_modules/
+restaurant-frontend/dist/
+restaurant-frontend/.angular/
+restaurant-frontend/coverage/
+restaurant-frontend/*.log
