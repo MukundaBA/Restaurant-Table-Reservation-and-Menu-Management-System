@@ -1,0 +1,117 @@
+<div class="rm-page-header">
+  <div>
+    <h1 class="rm-page-title">{{ isEditMode ? 'Edit Customer' : 'Register Customer' }}</h1>
+    <p class="rm-page-subtitle">
+      {{ isEditMode ? 'Update guest contact details and preferences' : 'Add a new guest profile for table bookings' }}
+    </p>
+  </div>
+  <a routerLink="/customers" class="btn btn-light border">
+    <i class="bi bi-arrow-left me-1"></i>Back to Customers
+  </a>
+</div>
+
+<app-error-banner
+  title="Unable to save customer"
+  [message]="errorMessage"
+  [validationErrors]="serverErrors"
+></app-error-banner>
+
+@if (loading) {
+  <div class="rm-card">
+    <app-loading-spinner message="Loading customer details..."></app-loading-spinner>
+  </div>
+} @else {
+  <div class="rm-card p-4" style="max-width: 720px;">
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <label for="customerName" class="form-label required">Customer Name</label>
+          <input
+            id="customerName"
+            type="text"
+            class="form-control"
+            [class.is-invalid]="fieldInvalid('customerName')"
+            formControlName="customerName"
+            maxlength="100"
+            placeholder="e.g., Isha Rao"
+          />
+          @if (fieldInvalid('customerName')) {
+            <div class="invalid-feedback">
+              {{ serverErrors['customerName'] || 'Customer name is required (max 100 characters).' }}
+            </div>
+          }
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label for="phone" class="form-label required">Phone Number</label>
+          <input
+            id="phone"
+            type="tel"
+            class="form-control"
+            [class.is-invalid]="fieldInvalid('phone')"
+            formControlName="phone"
+            maxlength="20"
+            placeholder="+91 98765 43210"
+          />
+          @if (fieldInvalid('phone')) {
+            <div class="invalid-feedback">
+              {{
+                serverErrors['phone'] ||
+                  'Enter 7 to 15 digits with an optional leading +, spaces, or hyphens.'
+              }}
+            </div>
+          }
+        </div>
+
+        <div class="col-12">
+          <label for="email" class="form-label">Email Address</label>
+          <input
+            id="email"
+            type="email"
+            class="form-control"
+            [class.is-invalid]="fieldInvalid('email')"
+            formControlName="email"
+            maxlength="254"
+            placeholder="isha.rao@example.org"
+          />
+          @if (fieldInvalid('email')) {
+            <div class="invalid-feedback">
+              {{ serverErrors['email'] || 'Enter a valid email address.' }}
+            </div>
+          }
+        </div>
+
+        <div class="col-12">
+          <label for="notes" class="form-label">Notes</label>
+          <textarea
+            id="notes"
+            rows="3"
+            class="form-control"
+            [class.is-invalid]="fieldInvalid('notes')"
+            formControlName="notes"
+            maxlength="500"
+            placeholder="Optional dietary notes, VIP preferences, allergies..."
+          ></textarea>
+          <div class="form-text text-end">
+            {{ (form.get('notes')?.value || '').length }} / 500
+          </div>
+          @if (fieldInvalid('notes')) {
+            <div class="invalid-feedback">
+              {{ serverErrors['notes'] || 'Notes cannot exceed 500 characters.' }}
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <button type="submit" class="btn btn-brand" [disabled]="submitting">
+          @if (submitting) {
+            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+          }
+          {{ isEditMode ? 'Save Changes' : 'Register Customer' }}
+        </button>
+        <a routerLink="/customers" class="btn btn-light border">Cancel</a>
+      </div>
+    </form>
+  </div>
+}

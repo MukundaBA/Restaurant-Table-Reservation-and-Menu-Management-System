@@ -1,0 +1,110 @@
+<div class="rm-page-header">
+  <div>
+    <h1 class="rm-page-title">{{ customer?.customerName || 'Customer Details' }}</h1>
+    <p class="rm-page-subtitle">Guest profile and complete reservation history</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a routerLink="/customers" class="btn btn-light border">
+      <i class="bi bi-arrow-left me-1"></i>Back
+    </a>
+    @if (customer) {
+      <a
+        routerLink="/reservations/new"
+        [queryParams]="{ customerId: customer.customerId }"
+        class="btn btn-brand"
+      >
+        <i class="bi bi-calendar-plus me-1"></i>Book Table
+      </a>
+      <a [routerLink]="['/customers', customer.customerId, 'edit']" class="btn btn-outline-brand">
+        <i class="bi bi-pencil me-1"></i>Edit
+      </a>
+      <button type="button" class="btn btn-outline-danger" (click)="deleteCustomer()">
+        <i class="bi bi-trash me-1"></i>Delete
+      </button>
+    }
+  </div>
+</div>
+
+<app-error-banner title="Unable to load customer" [message]="errorMessage"></app-error-banner>
+
+@if (loading) {
+  <div class="rm-card">
+    <app-loading-spinner message="Loading customer profile..."></app-loading-spinner>
+  </div>
+} @else if (customer) {
+  <div class="row g-4">
+    <div class="col-12 col-lg-4">
+      <div class="rm-card p-4 h-100">
+        <div class="rm-section-label mb-3">Contact Info</div>
+        <dl class="mb-0">
+          <dt class="small text-muted">Customer ID</dt>
+          <dd class="fw-medium">#{{ customer.customerId }}</dd>
+          <dt class="small text-muted">Name</dt>
+          <dd class="fw-bold fs-5">{{ customer.customerName }}</dd>
+          <dt class="small text-muted">Phone</dt>
+          <dd>{{ customer.phone }}</dd>
+          <dt class="small text-muted">Email</dt>
+          <dd>{{ customer.email || 'Not provided' }}</dd>
+          <dt class="small text-muted">Notes</dt>
+          <dd class="mb-0 text-secondary">{{ customer.notes || 'No notes recorded.' }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-8">
+      <div class="rm-card overflow-hidden">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+          <div>
+            <h2 class="h6 fw-bold mb-0">Reservation History ({{ reservations.length }})</h2>
+            <p class="small text-muted mb-0">All bookings made by this guest</p>
+          </div>
+        </div>
+
+        @if (reservations.length === 0) {
+          <app-empty-state
+            icon="bi-calendar2-x"
+            title="No reservations yet"
+            description="Bookings for this guest will appear here."
+          ></app-empty-state>
+        } @else {
+          <div class="table-responsive">
+            <table class="table rm-table mb-0">
+              <thead>
+                <tr>
+                  <th>Date & Time</th>
+                  <th>Table</th>
+                  <th>Party</th>
+                  <th>Status</th>
+                  <th class="text-end">View</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (res of reservations; track res.reservationId) {
+                  <tr>
+                    <td>
+                      <div class="fw-semibold">{{ res.reservationDate }}</div>
+                      <div class="small text-muted">
+                        {{ res.startTime | timeFormat }} – {{ res.endTime | timeFormat }}
+                      </div>
+                    </td>
+                    <td>Table {{ res.diningTable.tableNumber ?? '#' + res.diningTable.tableId }}</td>
+                    <td>{{ res.guestCount }}</td>
+                    <td><app-status-badge [status]="res.status"></app-status-badge></td>
+                    <td class="text-end">
+                      <a
+                        [routerLink]="['/reservations', res.reservationId]"
+                        class="btn btn-sm btn-light border"
+                      >
+                        <i class="bi bi-eye"></i>
+                      </a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

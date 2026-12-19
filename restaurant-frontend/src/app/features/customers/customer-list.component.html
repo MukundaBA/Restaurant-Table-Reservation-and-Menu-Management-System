@@ -1,0 +1,136 @@
+<div class="rm-page-header">
+  <div>
+    <h1 class="rm-page-title">Customers</h1>
+    <p class="rm-page-subtitle">Register guests, manage contact info, and view reservation counts</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="button" class="btn btn-light border" [disabled]="loading" (click)="loadData()">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </button>
+    <a routerLink="/customers/new" class="btn btn-brand">
+      <i class="bi bi-person-plus me-1"></i>Register Customer
+    </a>
+  </div>
+</div>
+
+<app-error-banner
+  title="Failed to load customers"
+  [message]="errorMessage"
+  [showRetry]="true"
+  (retry)="loadData()"
+></app-error-banner>
+
+<div class="rm-card overflow-hidden">
+  <div class="p-3 border-bottom bg-white">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md-6 col-lg-5">
+        <app-search-bar
+          [value]="searchTerm"
+          placeholder="Search by name, phone, email, or notes..."
+          (valueChange)="onSearchChange($event)"
+        ></app-search-bar>
+      </div>
+    </div>
+  </div>
+
+  @if (loading && customers.length === 0) {
+    <app-loading-spinner message="Loading customers..."></app-loading-spinner>
+  } @else if (filteredCustomers.length === 0) {
+    <app-empty-state
+      icon="bi-people"
+      [title]="customers.length === 0 ? 'No customers registered yet' : 'No matching customers'"
+      [description]="
+        customers.length === 0
+          ? 'Register guests so they can be selected when creating reservations.'
+          : 'Try a different search term.'
+      "
+    >
+      @if (customers.length === 0) {
+        <a routerLink="/customers/new" class="btn btn-sm btn-brand">
+          <i class="bi bi-person-plus me-1"></i>Register Customer
+        </a>
+      }
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table rm-table mb-0">
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Notes</th>
+            <th class="text-center">Bookings</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (customer of pagedCustomers; track customer.customerId) {
+            <tr>
+              <td>
+                <a
+                  [routerLink]="['/customers', customer.customerId]"
+                  class="fw-semibold text-decoration-none text-dark"
+                >
+                  {{ customer.customerName }}
+                </a>
+                <div class="small text-muted">ID #{{ customer.customerId }}</div>
+              </td>
+              <td class="text-nowrap">{{ customer.phone }}</td>
+              <td>{{ customer.email || '—' }}</td>
+              <td class="text-muted text-truncate" style="max-width: 240px;">
+                {{ customer.notes || '—' }}
+              </td>
+              <td class="text-center">
+                <span class="badge rounded-pill text-bg-light border">
+                  {{ getBookingCount(customer.customerId) }}
+                </span>
+              </td>
+              <td class="text-end text-nowrap">
+                <a
+                  [routerLink]="['/customers', customer.customerId]"
+                  class="btn btn-sm btn-light border me-1"
+                  title="View details"
+                >
+                  <i class="bi bi-eye"></i>
+                </a>
+                <a
+                  routerLink="/reservations/new"
+                  [queryParams]="{ customerId: customer.customerId }"
+                  class="btn btn-sm btn-light border me-1"
+                  title="Book table for guest"
+                >
+                  <i class="bi bi-calendar-plus text-primary"></i>
+                </a>
+                <a
+                  [routerLink]="['/customers', customer.customerId, 'edit']"
+                  class="btn btn-sm btn-light border me-1"
+                  title="Edit customer"
+                >
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  title="Delete customer"
+                  [disabled]="busyId === customer.customerId"
+                  (click)="deleteCustomer(customer)"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [totalItems]="filteredCustomers.length"
+      [pageSize]="pageSize"
+      [currentPage]="currentPage"
+      (pageChange)="currentPage = $event"
+      (pageSizeChange)="onPageSizeChange($event)"
+    ></app-pagination>
+  }
+</div>

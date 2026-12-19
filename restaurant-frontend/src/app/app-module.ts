@@ -9,6 +9,7 @@ import { DashboardModule } from './features/dashboard/dashboard.module';
 import { MenuCategoriesModule } from './features/menu-categories/menu-categories.module';
 import { MenuItemsModule } from './features/menu-items/menu-items.module';
 import { DiningTablesModule } from './features/dining-tables/dining-tables.module';
+import { CustomersModule } from './features/customers/customers.module';
 import { ShellComponent } from './layout/shell/shell.component';
 import { SidebarComponent } from './layout/sidebar/sidebar.component';
 import { HeaderComponent } from './layout/header/header.component';
@@ -30,6 +31,7 @@ import { apiErrorInterceptor } from './core/interceptors/api-error.interceptor';
     MenuCategoriesModule,
     MenuItemsModule,
     DiningTablesModule,
+    CustomersModule,
     AppRoutingModule,
   ],
   providers: [

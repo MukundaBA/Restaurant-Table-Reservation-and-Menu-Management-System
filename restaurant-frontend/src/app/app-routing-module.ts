@@ -11,6 +11,9 @@ import { MenuItemDetailComponent } from './features/menu-items/menu-item-detail.
 import { DiningTableListComponent } from './features/dining-tables/dining-table-list.component';
 import { DiningTableFormComponent } from './features/dining-tables/dining-table-form.component';
 import { DiningTableDetailComponent } from './features/dining-tables/dining-table-detail.component';
+import { CustomerListComponent } from './features/customers/customer-list.component';
+import { CustomerFormComponent } from './features/customers/customer-form.component';
+import { CustomerDetailComponent } from './features/customers/customer-detail.component';
 
 const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -30,17 +33,10 @@ const routes: Routes = [
   { path: 'dining-tables/new', component: DiningTableFormComponent },
   { path: 'dining-tables/:id/edit', component: DiningTableFormComponent },
   { path: 'dining-tables/:id', component: DiningTableDetailComponent },
-  {
-    path: 'customers',
-    component: StagePlaceholderComponent,
-    data: {
-      title: 'Customers',
-      subtitle: 'Register guests and view contact details',
-      icon: 'bi-people',
-      stage: 'Stage 5',
-      endpoint: '/api/customers',
-    },
-  },
+  { path: 'customers', component: CustomerListComponent },
+  { path: 'customers/new', component: CustomerFormComponent },
+  { path: 'customers/:id/edit', component: CustomerFormComponent },
+  { path: 'customers/:id', component: CustomerDetailComponent },
   {
     path: 'reservations/availability',
     component: StagePlaceholderComponent,
