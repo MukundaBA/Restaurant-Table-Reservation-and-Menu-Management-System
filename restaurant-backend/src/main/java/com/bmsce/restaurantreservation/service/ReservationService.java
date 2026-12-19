@@ -26,6 +26,7 @@ public class ReservationService {
     private static final String CONFIRMED = "CONFIRMED";
     private static final String CANCELLED = "CANCELLED";
     private static final String CHECKED_IN = "CHECKED_IN";
+    private static final String AVAILABLE = "AVAILABLE";
 
     private final ReservationRepository reservationRepository;
     private final CustomerRepository customerRepository;
@@ -60,6 +61,14 @@ public class ReservationService {
 
     public List<Reservation> getAllReservations() {
         return reservationRepository.findAll();
+    }
+
+    public List<DiningTable> getAvailableTables(LocalDate date, LocalTime startTime,
+                                                LocalTime endTime, Integer guestCount) {
+        LocalTime start = toSeconds(startTime, "Start time");
+        LocalTime end = toSeconds(endTime, "End time");
+        validateSlot(date, start, end, guestCount);
+        return reservationRepository.findAvailableTables(date, start, end, guestCount, AVAILABLE);
     }
 
     public Reservation getReservationById(Integer reservationId) {
@@ -109,19 +118,13 @@ public class ReservationService {
         // Serialize bookings even for an empty slot. READ_COMMITTED sees the preceding writer's commit.
         DiningTable table = tableRepository.findForUpdateByTableId(tableId)
                 .orElseThrow(() -> new NoSuchElementException("Dining table not found with ID: " + tableId));
+        Assert.state(AVAILABLE.equalsIgnoreCase(table.getTableStatus().strip()), "Dining table is unavailable");
 
         LocalDate date = details.getReservationDate();
-        Assert.notNull(date, "Reservation date is required");
-        Assert.notNull(details.getStartTime(), "Start time is required");
-        Assert.notNull(details.getEndTime(), "End time is required");
-        // Compare at the same precision as the MySQL TIME columns.
-        LocalTime start = details.getStartTime().withNano(0);
-        LocalTime end = details.getEndTime().withNano(0);
-        Assert.isTrue(start.isBefore(end), "Start time must be before end time");
-        Assert.isTrue(!LocalDateTime.of(date, start).isBefore(LocalDateTime.now()),
-                "Reservation cannot start in the past");
+        LocalTime start = toSeconds(details.getStartTime(), "Start time");
+        LocalTime end = toSeconds(details.getEndTime(), "End time");
         Integer guests = details.getGuestCount();
-        Assert.isTrue(guests != null && guests > 0, "Guest count must be positive");
+        validateSlot(date, start, end, guests);
         Assert.isTrue(guests <= table.getSeatingCapacity(), "Guest count exceeds table capacity");
         Assert.state(!reservationRepository.hasOverlap(tableId, date, start, end, target.getReservationId()),
                 "Table already has an overlapping reservation");
@@ -133,5 +136,19 @@ public class ReservationService {
         target.setEndTime(end);
         target.setGuestCount(guests);
         target.setSpecialRequest(details.getSpecialRequest());
+    }
+
+    private LocalTime toSeconds(LocalTime time, String field) {
+        Assert.notNull(time, field + " is required");
+        // MySQL stores both TIME columns at second precision.
+        return time.withNano(0);
+    }
+
+    private void validateSlot(LocalDate date, LocalTime start, LocalTime end, Integer guests) {
+        Assert.notNull(date, "Reservation date is required");
+        Assert.isTrue(start.isBefore(end), "Start time must be before end time");
+        Assert.isTrue(!LocalDateTime.of(date, start).isBefore(LocalDateTime.now()),
+                "Reservation cannot start in the past");
+        Assert.isTrue(guests != null && guests > 0, "Guest count must be positive");
     }
 }
