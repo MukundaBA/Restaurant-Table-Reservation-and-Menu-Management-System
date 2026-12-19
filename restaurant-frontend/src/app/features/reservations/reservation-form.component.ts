@@ -16,6 +16,7 @@ import { NotificationService } from '../../core/services/notification.service';
 import { ReservationService } from '../../core/services/reservation.service';
 import { isSlotInPast, toIsoDateString } from '../../core/utils/date-time-helper';
 import { parseApiError } from '../../core/utils/error-helper';
+import { positiveIntegerValidator } from '../../core/validators/positive-integer.validator';
 
 function bookingWindowValidator(control: AbstractControl): ValidationErrors | null {
   const { reservationDate, startTime, endTime } = control.value ?? {};
@@ -27,11 +28,6 @@ function bookingWindowValidator(control: AbstractControl): ValidationErrors | nu
     errors['invalidWindow'] = true;
   }
   return Object.keys(errors).length ? errors : null;
-}
-
-function positiveIntegerValidator(control: AbstractControl): ValidationErrors | null {
-  const value = Number(control.value);
-  return Number.isInteger(value) && value > 0 ? null : { positiveInteger: true };
 }
 
 function tomorrowDate(): string {
@@ -61,6 +57,7 @@ export class ReservationFormComponent implements OnInit {
   serverErrors: Record<string, string> = {};
 
   private readonly requestedTableId: number | null;
+  private availabilityRequestId = 0;
 
   constructor(
     private readonly fb: FormBuilder,
@@ -136,6 +133,7 @@ export class ReservationFormComponent implements OnInit {
   }
 
   checkAvailability(): void {
+    const requestId = ++this.availabilityRequestId;
     this.errorMessage = '';
     this.serverErrors = {};
     const dateControl = this.form.get('reservationDate');
@@ -175,6 +173,9 @@ export class ReservationFormComponent implements OnInit {
       })
       .subscribe({
         next: (tables) => {
+          if (requestId !== this.availabilityRequestId) {
+            return;
+          }
           const currentTable = this.existingReservation?.diningTable;
           const options: Array<Partial<DiningTable> & { tableId: number }> = [...tables].filter(
             (table): table is DiningTable & { tableId: number } =>
@@ -199,6 +200,9 @@ export class ReservationFormComponent implements OnInit {
           this.availabilityLoading = false;
         },
         error: (error) => {
+          if (requestId !== this.availabilityRequestId) {
+            return;
+          }
           this.errorMessage = parseApiError(error).message;
           this.availabilityLoading = false;
         },
@@ -206,6 +210,9 @@ export class ReservationFormComponent implements OnInit {
   }
 
   clearAvailability(): void {
+    this.availabilityRequestId += 1;
+    this.availabilityLoading = false;
+    this.errorMessage = '';
     this.availableTables = [];
     this.availabilitySearched = false;
     this.form.get('tableId')?.setValue('');

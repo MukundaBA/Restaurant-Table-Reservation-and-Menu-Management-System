@@ -5,9 +5,9 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
   standalone: false,
   template: `
     @if (message) {
-      <div class="alert alert-danger d-flex align-items-start gap-3 mb-4" role="alert">
+      <div class="alert alert-danger d-flex flex-wrap align-items-start gap-3 mb-4" role="alert">
         <i class="bi bi-exclamation-octagon-fill fs-5 mt-1 flex-shrink-0"></i>
-        <div class="flex-grow-1">
+        <div class="flex-grow-1 error-banner-content">
           <div class="fw-semibold">{{ title }}</div>
           <div class="small mt-1">{{ message }}</div>
           @if (fieldErrors.length > 0) {
@@ -27,6 +27,12 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
           <button type="button" class="btn-close" aria-label="Close" (click)="dismiss.emit()"></button>
         }
       </div>
+    }
+  `,
+  styles: `
+    .error-banner-content {
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
   `,
 })

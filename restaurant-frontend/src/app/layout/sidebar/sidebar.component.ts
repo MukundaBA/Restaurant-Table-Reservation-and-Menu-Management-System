@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { environment } from '../../../environments/environment';
 
 interface NavItem {
   label: string;
@@ -61,8 +62,8 @@ interface NavGroup {
 
       <div class="rm-sidebar-footer">
         <div class="small text-white-50">Backend API</div>
-        <div class="small text-light text-truncate" title="http://localhost:8081/api">
-          <i class="bi bi-hdd-network me-1 text-warning"></i>localhost:8081/api
+        <div class="small text-light text-truncate" [title]="apiBaseUrl">
+          <i class="bi bi-hdd-network me-1 text-warning"></i>{{ apiBaseUrl }}
         </div>
       </div>
     </aside>
@@ -194,6 +195,7 @@ interface NavGroup {
 export class SidebarComponent {
   @Input() mobileOpen = false;
   @Output() closeMobile = new EventEmitter<void>();
+  readonly apiBaseUrl = environment.apiBaseUrl;
 
   readonly navGroups: NavGroup[] = [
     {

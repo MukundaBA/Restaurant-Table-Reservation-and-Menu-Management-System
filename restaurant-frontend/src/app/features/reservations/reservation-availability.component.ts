@@ -1,10 +1,22 @@
 import { Component } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { DiningTable } from '../../core/models/dining-table.model';
 import { AvailabilityQuery } from '../../core/models/reservation.model';
 import { ReservationService } from '../../core/services/reservation.service';
 import { isSlotInPast, toIsoDateString } from '../../core/utils/date-time-helper';
 import { parseApiError } from '../../core/utils/error-helper';
+import { positiveIntegerValidator } from '../../core/validators/positive-integer.validator';
+
+function dateNotInPastValidator(control: AbstractControl): ValidationErrors | null {
+  const date = String(control.value ?? '');
+  return date && date < toIsoDateString() ? { pastDate: true } : null;
+}
 
 function tomorrowDate(): string {
   const tomorrow = new Date();
@@ -24,30 +36,33 @@ export class ReservationAvailabilityComponent {
   searched = false;
   loading = false;
   errorMessage = '';
+  private requestId = 0;
 
   constructor(
     private readonly fb: FormBuilder,
     private readonly reservationService: ReservationService,
   ) {
     this.form = this.fb.group({
-      reservationDate: [tomorrowDate(), [Validators.required]],
-      startTime: ['18:00', [Validators.required]],
-      endTime: ['20:00', [Validators.required]],
-      guestCount: [
-        2,
+      reservationDate: [
+        tomorrowDate(),
         [
           Validators.required,
-          Validators.min(1),
-          Validators.pattern(/^[1-9]\d*$/),
+          Validators.pattern(/^\d{4}-\d{2}-\d{2}$/),
+          dateNotInPastValidator,
         ],
       ],
+      startTime: ['18:00', [Validators.required]],
+      endTime: ['20:00', [Validators.required]],
+      guestCount: [2, [Validators.required, positiveIntegerValidator]],
     });
   }
 
   search(): void {
+    const requestId = ++this.requestId;
     this.errorMessage = '';
     this.tables = [];
     this.searched = false;
+    this.loading = false;
     this.form.markAllAsTouched();
     const raw = this.form.getRawValue();
     if (this.form.invalid || String(raw.startTime) >= String(raw.endTime)) {
@@ -70,17 +85,35 @@ export class ReservationAvailabilityComponent {
     };
     this.loading = true;
     this.searched = true;
-    this.tables = [];
     this.reservationService.checkAvailability(query).subscribe({
       next: (tables) => {
+        if (requestId !== this.requestId) {
+          return;
+        }
         this.tables = tables;
         this.loading = false;
       },
       error: (error) => {
+        if (requestId !== this.requestId) {
+          return;
+        }
         this.errorMessage = parseApiError(error).message;
         this.loading = false;
       },
     });
+  }
+
+  clearSearch(): void {
+    this.requestId += 1;
+    this.loading = false;
+    this.searched = false;
+    this.tables = [];
+    this.errorMessage = '';
+  }
+
+  fieldInvalid(name: string): boolean {
+    const control = this.form.get(name);
+    return !!(control && control.invalid && (control.touched || control.dirty));
   }
 
   get bookingQuery(): Record<string, string> {

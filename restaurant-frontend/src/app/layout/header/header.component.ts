@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-header',
@@ -71,6 +72,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 export class HeaderComponent {
   @Input() apiConnected: boolean | null = null;
   @Output() toggleSidebar = new EventEmitter<void>();
+  readonly apiBaseUrl = environment.apiBaseUrl;
 
   readonly currentDateLabel = new Date().toLocaleDateString('en-US', {
     weekday: 'short',
@@ -81,10 +83,10 @@ export class HeaderComponent {
 
   get apiStatusTitle(): string {
     if (this.apiConnected === true) {
-      return 'Connected to Spring Boot backend at http://localhost:8081';
+      return `Connected to Spring Boot backend at ${this.apiBaseUrl}`;
     }
     if (this.apiConnected === false) {
-      return 'Cannot reach Spring Boot backend at http://localhost:8081';
+      return `Cannot reach Spring Boot backend at ${this.apiBaseUrl}`;
     }
     return 'Checking backend connectivity...';
   }

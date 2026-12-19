@@ -173,4 +173,12 @@ body {
   .rm-page-title {
     font-size: 1.25rem;
   }
+
+  .rm-page-header > .d-flex {
+    width: 100%;
+  }
+
+  .rm-page-header > .d-flex > .btn {
+    flex: 1 1 auto;
+  }
 }

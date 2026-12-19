@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiErrorResponse } from '../models/api-error.model';
+import { environment } from '../../../environments/environment';
 
 export interface ParsedApiError {
   status: number;
@@ -12,7 +13,7 @@ export function parseApiError(error: unknown): ParsedApiError {
     if (error.status === 0) {
       return {
         status: 0,
-        message: 'Unable to reach the server at localhost:8081. Ensure the Spring Boot backend is running.',
+        message: `Unable to reach the backend at ${environment.apiBaseUrl}. Check that Spring Boot is running and that this origin is allowed by CORS.`,
         validationErrors: {},
       };
     }

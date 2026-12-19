@@ -19,9 +19,14 @@
           id="availabilityDate"
           type="date"
           class="form-control"
+          [class.is-invalid]="fieldInvalid('reservationDate')"
           [min]="minDate"
           formControlName="reservationDate"
+          (input)="clearSearch()"
         />
+        @if (fieldInvalid('reservationDate')) {
+          <div class="invalid-feedback">Choose a valid date that is not in the past.</div>
+        }
       </div>
       <div class="col-6 col-lg-2">
         <label for="availabilityStart" class="form-label required">Start Time</label>
@@ -29,8 +34,13 @@
           id="availabilityStart"
           type="time"
           class="form-control"
+          [class.is-invalid]="fieldInvalid('startTime')"
           formControlName="startTime"
+          (input)="clearSearch()"
         />
+        @if (fieldInvalid('startTime')) {
+          <div class="invalid-feedback">Start time is required.</div>
+        }
       </div>
       <div class="col-6 col-lg-2">
         <label for="availabilityEnd" class="form-label required">End Time</label>
@@ -38,8 +48,13 @@
           id="availabilityEnd"
           type="time"
           class="form-control"
+          [class.is-invalid]="fieldInvalid('endTime')"
           formControlName="endTime"
+          (input)="clearSearch()"
         />
+        @if (fieldInvalid('endTime')) {
+          <div class="invalid-feedback">End time is required.</div>
+        }
       </div>
       <div class="col-6 col-lg-2">
         <label for="availabilityGuests" class="form-label required">Guests</label>
@@ -49,8 +64,13 @@
           min="1"
           step="1"
           class="form-control"
+          [class.is-invalid]="fieldInvalid('guestCount')"
           formControlName="guestCount"
+          (input)="clearSearch()"
         />
+        @if (fieldInvalid('guestCount')) {
+          <div class="invalid-feedback">Enter a positive whole number of guests.</div>
+        }
       </div>
       <div class="col-6 col-lg-3">
         <button type="submit" class="btn btn-brand w-100" [disabled]="loading">
