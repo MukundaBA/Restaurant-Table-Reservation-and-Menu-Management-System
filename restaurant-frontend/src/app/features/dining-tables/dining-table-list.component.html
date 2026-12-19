@@ -1,0 +1,245 @@
+<div class="rm-page-header">
+  <div>
+    <h1 class="rm-page-title">Dining Tables</h1>
+    <p class="rm-page-subtitle">
+      Configure table numbers, seating capacities, sections, and maintenance status
+      @if (filteredTables.length > 0) {
+        <span class="ms-2">&bull; {{ filteredTables.length }} tables ({{ totalSeats }} seats)</span>
+      }
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <div class="btn-group" role="group" aria-label="View mode">
+      <button
+        type="button"
+        class="btn btn-sm"
+        [ngClass]="viewMode === 'table' ? 'btn-brand' : 'btn-light border'"
+        (click)="viewMode = 'table'"
+      >
+        <i class="bi bi-list-ul me-1"></i>List
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm"
+        [ngClass]="viewMode === 'grid' ? 'btn-brand' : 'btn-light border'"
+        (click)="viewMode = 'grid'"
+      >
+        <i class="bi bi-grid-3x3-gap me-1"></i>Grid
+      </button>
+    </div>
+    <button type="button" class="btn btn-light border" [disabled]="loading" (click)="loadData()">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </button>
+    <a routerLink="/dining-tables/new" class="btn btn-brand">
+      <i class="bi bi-plus-lg me-1"></i>Add Table
+    </a>
+  </div>
+</div>
+
+<app-error-banner
+  title="Failed to load dining tables"
+  [message]="errorMessage"
+  [showRetry]="true"
+  (retry)="loadData()"
+></app-error-banner>
+
+<div class="rm-card overflow-hidden">
+  <div class="p-3 border-bottom bg-white">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md-5">
+        <app-search-bar
+          [value]="searchTerm"
+          placeholder="Search table number or section..."
+          (valueChange)="onSearchChange($event)"
+        ></app-search-bar>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <select
+          class="form-select"
+          aria-label="Filter by section"
+          [(ngModel)]="sectionFilter"
+          (ngModelChange)="onFilterChange()"
+        >
+          <option value="ALL">All Sections</option>
+          @for (sec of sections; track sec) {
+            <option [value]="sec">{{ sec }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <select
+          class="form-select"
+          aria-label="Filter by status"
+          [(ngModel)]="statusFilter"
+          (ngModelChange)="onFilterChange()"
+        >
+          <option value="ALL">All Statuses</option>
+          <option value="AVAILABLE">Available</option>
+          <option value="MAINTENANCE">Maintenance</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (loading && tables.length === 0) {
+    <app-loading-spinner message="Loading dining tables..."></app-loading-spinner>
+  } @else if (filteredTables.length === 0) {
+    <app-empty-state
+      icon="bi-grid-3x3-gap"
+      [title]="tables.length === 0 ? 'No dining tables configured' : 'No matching tables'"
+      [description]="
+        tables.length === 0
+          ? 'Add dining tables to start accepting reservations.'
+          : 'Try clearing your search term or filter selections.'
+      "
+    >
+      @if (tables.length === 0) {
+        <a routerLink="/dining-tables/new" class="btn btn-sm btn-brand">
+          <i class="bi bi-plus-lg me-1"></i>Add Table
+        </a>
+      }
+    </app-empty-state>
+  } @else if (viewMode === 'table') {
+    <div class="table-responsive">
+      <table class="table rm-table mb-0">
+        <thead>
+          <tr>
+            <th>Table</th>
+            <th>Section</th>
+            <th class="text-center">Capacity</th>
+            <th class="text-center">Bookings</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (table of pagedTables; track table.tableId) {
+            <tr>
+              <td>
+                <a
+                  [routerLink]="['/dining-tables', table.tableId]"
+                  class="fw-semibold text-decoration-none text-dark"
+                >
+                  Table {{ table.tableNumber }}
+                </a>
+                <div class="small text-muted">ID #{{ table.tableId }}</div>
+              </td>
+              <td>{{ table.sectionName }}</td>
+              <td class="text-center">
+                <i class="bi bi-people me-1 text-muted"></i>{{ table.seatingCapacity }}
+              </td>
+              <td class="text-center">
+                <span class="badge rounded-pill text-bg-light border">
+                  {{ getReservationCount(table.tableId) }}
+                </span>
+              </td>
+              <td><app-status-badge [status]="table.tableStatus"></app-status-badge></td>
+              <td class="text-end text-nowrap">
+                <a
+                  [routerLink]="['/dining-tables', table.tableId]"
+                  class="btn btn-sm btn-light border me-1"
+                  title="View details"
+                >
+                  <i class="bi bi-eye"></i>
+                </a>
+                <a
+                  [routerLink]="['/dining-tables', table.tableId, 'edit']"
+                  class="btn btn-sm btn-light border me-1"
+                  title="Edit table"
+                >
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-light border me-1"
+                  [title]="
+                    table.tableStatus === 'AVAILABLE' ? 'Mark maintenance' : 'Mark available'
+                  "
+                  [disabled]="busyId === table.tableId"
+                  (click)="toggleStatus(table)"
+                >
+                  <i
+                    class="bi"
+                    [ngClass]="
+                      table.tableStatus === 'AVAILABLE'
+                        ? 'bi-toggle-on text-success'
+                        : 'bi-tools text-warning'
+                    "
+                  ></i>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  title="Delete table"
+                  [disabled]="busyId === table.tableId"
+                  (click)="deleteTable(table)"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [totalItems]="filteredTables.length"
+      [pageSize]="pageSize"
+      [currentPage]="currentPage"
+      (pageChange)="currentPage = $event"
+      (pageSizeChange)="onPageSizeChange($event)"
+    ></app-pagination>
+  } @else {
+    <div class="p-3">
+      <div class="row g-3">
+        @for (table of filteredTables; track table.tableId) {
+          <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+            <div class="rm-card p-3 h-100 d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <a
+                    [routerLink]="['/dining-tables', table.tableId]"
+                    class="fw-bold fs-5 text-dark text-decoration-none"
+                  >
+                    Table {{ table.tableNumber }}
+                  </a>
+                  <div class="small text-muted">{{ table.sectionName }}</div>
+                </div>
+                <app-status-badge [status]="table.tableStatus"></app-status-badge>
+              </div>
+              <div class="small text-secondary mb-3">
+                <i class="bi bi-people me-1"></i>{{ table.seatingCapacity }} seats &bull;
+                {{ getReservationCount(table.tableId) }} booking(s)
+              </div>
+              <div class="mt-auto d-flex gap-1">
+                <a
+                  [routerLink]="['/dining-tables', table.tableId]"
+                  class="btn btn-sm btn-light border flex-grow-1"
+                >
+                  Details
+                </a>
+                <a
+                  [routerLink]="['/dining-tables', table.tableId, 'edit']"
+                  class="btn btn-sm btn-light border"
+                  title="Edit"
+                >
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  title="Delete"
+                  [disabled]="busyId === table.tableId"
+                  (click)="deleteTable(table)"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

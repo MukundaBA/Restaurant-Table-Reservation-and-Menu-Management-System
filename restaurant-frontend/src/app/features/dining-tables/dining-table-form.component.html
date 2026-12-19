@@ -1,0 +1,119 @@
+<div class="rm-page-header">
+  <div>
+    <h1 class="rm-page-title">{{ isEditMode ? 'Edit Dining Table' : 'Add Dining Table' }}</h1>
+    <p class="rm-page-subtitle">
+      {{ isEditMode ? 'Update capacity, section, or maintenance status' : 'Configure a new dining table with a unique table number' }}
+    </p>
+  </div>
+  <a routerLink="/dining-tables" class="btn btn-light border">
+    <i class="bi bi-arrow-left me-1"></i>Back to Tables
+  </a>
+</div>
+
+<app-error-banner
+  title="Unable to save dining table"
+  [message]="errorMessage"
+  [validationErrors]="serverErrors"
+></app-error-banner>
+
+@if (loading) {
+  <div class="rm-card">
+    <app-loading-spinner message="Loading table configuration..."></app-loading-spinner>
+  </div>
+} @else {
+  <div class="rm-card p-4" style="max-width: 680px;">
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <label for="tableNumber" class="form-label required">Table Number</label>
+          <input
+            id="tableNumber"
+            type="number"
+            min="1"
+            step="1"
+            class="form-control"
+            [class.is-invalid]="fieldInvalid('tableNumber')"
+            formControlName="tableNumber"
+            placeholder="e.g., 12"
+          />
+          @if (fieldInvalid('tableNumber')) {
+            <div class="invalid-feedback">
+              {{ serverErrors['tableNumber'] || 'Enter a unique positive whole table number.' }}
+            </div>
+          }
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label for="seatingCapacity" class="form-label required">Seating Capacity</label>
+          <input
+            id="seatingCapacity"
+            type="number"
+            min="1"
+            step="1"
+            class="form-control"
+            [class.is-invalid]="fieldInvalid('seatingCapacity')"
+            formControlName="seatingCapacity"
+            placeholder="e.g., 4"
+          />
+          @if (fieldInvalid('seatingCapacity')) {
+            <div class="invalid-feedback">
+              {{ serverErrors['seatingCapacity'] || 'Seating capacity must be a positive whole number.' }}
+            </div>
+          }
+        </div>
+
+        <div class="col-12 col-md-7">
+          <label for="sectionName" class="form-label required">Section Name</label>
+          <input
+            id="sectionName"
+            type="text"
+            list="sectionOptions"
+            class="form-control"
+            [class.is-invalid]="fieldInvalid('sectionName')"
+            formControlName="sectionName"
+            maxlength="100"
+            placeholder="e.g., Main Dining, Courtyard, Terrace"
+          />
+          <datalist id="sectionOptions">
+            @for (sec of existingSections; track sec) {
+              <option [value]="sec"></option>
+            }
+          </datalist>
+          @if (fieldInvalid('sectionName')) {
+            <div class="invalid-feedback">
+              {{ serverErrors['sectionName'] || 'Section name is required (max 100 characters).' }}
+            </div>
+          }
+        </div>
+
+        <div class="col-12 col-md-5">
+          <label for="tableStatus" class="form-label required">Status</label>
+          <select
+            id="tableStatus"
+            class="form-select"
+            [class.is-invalid]="fieldInvalid('tableStatus')"
+            formControlName="tableStatus"
+          >
+            <option value="AVAILABLE">Available</option>
+            <option value="MAINTENANCE">Maintenance</option>
+          </select>
+          @if (fieldInvalid('tableStatus')) {
+            <div class="invalid-feedback">
+              {{ serverErrors['tableStatus'] || 'Status is required.' }}
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <button type="submit" class="btn btn-brand" [disabled]="submitting">
+          @if (submitting) {
+            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+          }
+          {{ isEditMode ? 'Save Changes' : 'Create Table' }}
+        </button>
+        <a routerLink="/dining-tables" class="btn btn-light border">Cancel</a>
+      </div>
+    </form>
+  </div>
+}

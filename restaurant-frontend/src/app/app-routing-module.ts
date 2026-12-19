@@ -8,6 +8,9 @@ import { MenuCategoryDetailComponent } from './features/menu-categories/menu-cat
 import { MenuItemListComponent } from './features/menu-items/menu-item-list.component';
 import { MenuItemFormComponent } from './features/menu-items/menu-item-form.component';
 import { MenuItemDetailComponent } from './features/menu-items/menu-item-detail.component';
+import { DiningTableListComponent } from './features/dining-tables/dining-table-list.component';
+import { DiningTableFormComponent } from './features/dining-tables/dining-table-form.component';
+import { DiningTableDetailComponent } from './features/dining-tables/dining-table-detail.component';
 
 const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -23,17 +26,10 @@ const routes: Routes = [
   { path: 'menu-items/new', component: MenuItemFormComponent },
   { path: 'menu-items/:id/edit', component: MenuItemFormComponent },
   { path: 'menu-items/:id', component: MenuItemDetailComponent },
-  {
-    path: 'dining-tables',
-    component: StagePlaceholderComponent,
-    data: {
-      title: 'Dining Tables',
-      subtitle: 'Configure seating capacity, sections, and table status',
-      icon: 'bi-grid-3x3-gap',
-      stage: 'Stage 4',
-      endpoint: '/api/dining-tables',
-    },
-  },
+  { path: 'dining-tables', component: DiningTableListComponent },
+  { path: 'dining-tables/new', component: DiningTableFormComponent },
+  { path: 'dining-tables/:id/edit', component: DiningTableFormComponent },
+  { path: 'dining-tables/:id', component: DiningTableDetailComponent },
   {
     path: 'customers',
     component: StagePlaceholderComponent,
