@@ -66,16 +66,6 @@ Open `http://localhost:4200` in your browser. Keep both terminals running.
 
 The backend validates table capacity, booking conflicts, and reservation times.
 
-## Video demos
-
-<video width="320" controls autoplay muted loop playsinline>
-  <source src="restaurant-frontend/docs/videos/restaurant1.mp4" type="video/mp4" />
-</video>
-
-<video width="320" controls autoplay muted loop playsinline>
-  <source src="restaurant-frontend/docs/videos/restaurant2.mp4" type="video/mp4" />
-</video>
-
 ## Photo attribution
 
 Menu photos: [Paneer tikka](https://commons.wikimedia.org/wiki/File:Paneer_Tikka_Shashlik_PK012.jpg) by PallaviKhale ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)); [dum biryani](https://commons.wikimedia.org/wiki/File:Dum_Biryani_Plate.jpg) by Umesh Tongbra ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)); [fish curry](https://commons.wikimedia.org/wiki/File:Meen_curry_2.JPG) by Kalakki ([CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/)); [gulab jamun](https://commons.wikimedia.org/wiki/File:Two_Gulab_Jamun_in_a_plate_01.jpg) by Suyash.dwivedi ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)); [chicken ghee roast](https://commons.wikimedia.org/wiki/File:Chicken_ghee_roast.jpg) by Hasna e ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)); [crispy okra](https://commons.wikimedia.org/wiki/File:Bhindi_fry.jpg) by Joli Rumi ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)); [dal makhani](https://commons.wikimedia.org/wiki/File:Dal_Makhani.jpg) by Charles Haynes ([CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)); [naan](https://commons.wikimedia.org/wiki/File:Naan.jpg) by Meha27Shikhi ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)); [mango lassi](https://commons.wikimedia.org/wiki/File:Mango_Lassi.jpg) by Ayshamarjana ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
