@@ -35,7 +35,7 @@ Set-Location .\restaurant-backend
 
 The backend runs at `http://localhost:8081`. The development profile expects the database schema to be set up.
 
-To also load the development sample data, use this command instead:
+#### To also load the development sample data, use this command instead:
 
 ```powershell
 Set-Location .\restaurant-backend
