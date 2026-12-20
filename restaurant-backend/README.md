@@ -19,6 +19,26 @@ The base URL is `http://localhost:8081`. The default `DB_URL` is `jdbc:mysql://l
 
 Start the server with `./mvnw spring-boot:run`. For a clean build and test run, use `./mvnw clean test` and `./mvnw clean package` before starting the server. Most integration tests skip when the credential variables are missing.
 
+## Load development sample data
+
+With the existing five tables in MySQL `restaurant_db` and the credentials above, run this from `restaurant-backend` to seed and serve the API on port 8081.
+
+```sh
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev -Dspring-boot.run.arguments=--app.seed.enabled=true
+```
+
+If the API is already running, use this command to seed once and exit without opening a second HTTP port.
+
+```sh
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev -Dspring-boot.run.arguments="--app.seed.enabled=true --spring.main.web-application-type=none"
+```
+
+The `dev` profile validates the schema and defaults `app.seed.enabled` to `false`. The runner requires both `dev` and an explicit `true`. Either `demo` or `prod` disables it even when combined with `dev`. Check any `DB_URL` override before opting in.
+
+On an empty schema the transaction adds 5 categories, 15 items priced in INR, 10 tables, 10 guests and 8 reservations. The dates are one to five days after insertion. On the second day, table 106 has a cancellation you can use to check availability. On the first day, table 103 has consecutive bookings from 18:30 to 21:30.
+
+Restarts match category names, item names within a category, table numbers 101–110, guest addresses under `@guests.example.com` and codes `DEV-RSV-001` through `DEV-RSV-008`. Existing records keep their values, including booking dates and status. A new booking is skipped with a warning if the requested table is unavailable or too small. No cleanup or reset runs.
+
 ## Run the Postman tests
 
 1. Import both JSON files linked above into Postman and select **Restaurant Table Reservation System API - Local**.
