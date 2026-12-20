@@ -26,14 +26,32 @@ A college project for restaurant reservations, table availability, customers, an
 
 ### Start the backend
 
-From the repository root, run this in PowerShell:
+From the repository root, start the backend without sample data in PowerShell:
 
 ```powershell
 Set-Location .\restaurant-backend
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev" "-Dspring-boot.run.arguments=--app.seed.enabled=true"
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
 ```
 
 The backend runs at `http://localhost:8081`. The development profile expects the database schema to be set up.
+
+To also load the development sample data, use this command instead:
+
+```powershell
+Set-Location .\restaurant-backend
+.\mvnw.cmd spring-boot:run `
+  "-Dspring-boot.run.profiles=dev" `
+  "-Dspring-boot.run.arguments=--app.seed.enabled=true"
+```
+
+On macOS or Linux, run the equivalent from the repository root:
+
+```sh
+cd restaurant-backend
+./mvnw spring-boot:run \
+  -Dspring-boot.run.profiles=dev \
+  -Dspring-boot.run.arguments=--app.seed.enabled=true
+```
 
 ### Start the frontend
 
