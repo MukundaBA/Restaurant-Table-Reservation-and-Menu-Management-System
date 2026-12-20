@@ -2,6 +2,20 @@
 
 A college project for restaurant reservations, table availability, customers, and menu management.
 
+## Screenshots
+
+### Overview dashboard
+
+<p align="center">
+  <img src="docs/screenshots/overview.png" width="100%" alt="DineFlow overview dashboard" />
+</p>
+
+### Menu items
+
+<p align="center">
+  <img src="docs/screenshots/menu-items.png" width="100%" alt="DineFlow menu items page" />
+</p>
+
 ## Run locally
 
 ### Requirements
