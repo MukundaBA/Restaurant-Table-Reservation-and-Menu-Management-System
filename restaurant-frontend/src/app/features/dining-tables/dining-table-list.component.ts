@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { DiningTable } from '../../core/models/dining-table.model';
 import { Reservation } from '../../core/models/reservation.model';
@@ -14,6 +14,7 @@ import { parseApiError } from '../../core/utils/error-helper';
   templateUrl: './dining-table-list.component.html',
 })
 export class DiningTableListComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   loading = false;
   busyId: number | null = null;
   errorMessage = '';
@@ -54,10 +55,12 @@ export class DiningTableListComponent implements OnInit {
         );
         this.computeCounts(reservations);
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = parseApiError(err).message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -126,11 +129,13 @@ export class DiningTableListComponent implements OnInit {
           `Table ${updated.tableNumber} marked as ${updated.tableStatus}.`,
         );
         this.busyId = null;
+        this.cdr.markForCheck();
         this.loadData();
       },
       error: (err) => {
         this.notification.error(parseApiError(err).message, 'Update Failed');
         this.busyId = null;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -158,11 +163,13 @@ export class DiningTableListComponent implements OnInit {
       next: () => {
         this.notification.success(`Table ${table.tableNumber} deleted.`);
         this.busyId = null;
+        this.cdr.markForCheck();
         this.loadData();
       },
       error: (err) => {
         this.notification.error(parseApiError(err).message, 'Delete Blocked');
         this.busyId = null;
+        this.cdr.markForCheck();
       },
     });
   }

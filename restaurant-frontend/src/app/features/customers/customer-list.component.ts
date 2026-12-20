@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { Customer } from '../../core/models/customer.model';
 import { Reservation } from '../../core/models/reservation.model';
@@ -14,6 +14,7 @@ import { parseApiError } from '../../core/utils/error-helper';
   templateUrl: './customer-list.component.html',
 })
 export class CustomerListComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   loading = false;
   busyId: number | null = null;
   errorMessage = '';
@@ -49,10 +50,12 @@ export class CustomerListComponent implements OnInit {
         );
         this.computeCounts(reservations);
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = parseApiError(err).message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -113,11 +116,13 @@ export class CustomerListComponent implements OnInit {
       next: () => {
         this.notification.success(`Customer "${customer.customerName}" deleted.`);
         this.busyId = null;
+        this.cdr.markForCheck();
         this.loadData();
       },
       error: (err) => {
         this.notification.error(parseApiError(err).message, 'Delete Blocked');
         this.busyId = null;
+        this.cdr.markForCheck();
       },
     });
   }

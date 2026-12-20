@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { Customer } from '../../core/models/customer.model';
 import { DiningTable } from '../../core/models/dining-table.model';
@@ -32,6 +32,7 @@ export interface TableOccupancyItem {
   styleUrl: './dashboard.component.css',
 })
 export class DashboardComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   loading = false;
   actionReservationId: number | null = null;
   errorMessage = '';
@@ -101,11 +102,13 @@ export class DashboardComponent implements OnInit {
         this.computeMetrics();
         this.lastUpdated = new Date();
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         const parsed = parseApiError(err);
         this.errorMessage = parsed.message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -121,11 +124,13 @@ export class DashboardComponent implements OnInit {
           `Reservation ${reservation.reservationCode ?? '#' + reservation.reservationId} checked in.`,
         );
         this.actionReservationId = null;
+        this.cdr.markForCheck();
         this.loadDashboard();
       },
       error: (err) => {
         this.notification.error(parseApiError(err).message, 'Check-In Failed');
         this.actionReservationId = null;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -152,11 +157,13 @@ export class DashboardComponent implements OnInit {
           `Reservation ${reservation.reservationCode ?? '#' + reservation.reservationId} cancelled.`,
         );
         this.actionReservationId = null;
+        this.cdr.markForCheck();
         this.loadDashboard();
       },
       error: (err) => {
         this.notification.error(parseApiError(err).message, 'Cancellation Failed');
         this.actionReservationId = null;
+        this.cdr.markForCheck();
       },
     });
   }

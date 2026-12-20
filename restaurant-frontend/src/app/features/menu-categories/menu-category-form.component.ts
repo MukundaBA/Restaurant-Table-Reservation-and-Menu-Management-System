@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MenuCategoryService } from '../../core/services/menu-category.service';
@@ -11,6 +11,7 @@ import { parseApiError } from '../../core/utils/error-helper';
   templateUrl: './menu-category-form.component.html',
 })
 export class MenuCategoryFormComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   form: FormGroup;
   categoryId: number | null = null;
   isEditMode = false;
@@ -53,10 +54,12 @@ export class MenuCategoryFormComponent implements OnInit {
           active: category.active,
         });
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = parseApiError(err).message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -91,6 +94,7 @@ export class MenuCategoryFormComponent implements OnInit {
             : `Category "${saved.categoryName}" created.`,
         );
         this.submitting = false;
+        this.cdr.markForCheck();
         this.router.navigate(['/menu-categories']);
       },
       error: (err) => {
@@ -98,6 +102,7 @@ export class MenuCategoryFormComponent implements OnInit {
         this.errorMessage = parsed.message;
         this.serverErrors = parsed.validationErrors;
         this.submitting = false;
+        this.cdr.markForCheck();
       },
     });
   }

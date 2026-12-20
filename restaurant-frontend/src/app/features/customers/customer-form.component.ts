@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CUSTOMER_EMAIL_REGEX, CUSTOMER_PHONE_REGEX } from '../../core/models/customer.model';
@@ -12,6 +12,7 @@ import { parseApiError } from '../../core/utils/error-helper';
   templateUrl: './customer-form.component.html',
 })
 export class CustomerFormComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   form: FormGroup;
   customerId: number | null = null;
   isEditMode = false;
@@ -59,10 +60,12 @@ export class CustomerFormComponent implements OnInit {
           notes: customer.notes ?? '',
         });
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = parseApiError(err).message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -97,6 +100,7 @@ export class CustomerFormComponent implements OnInit {
             : `Customer "${saved.customerName}" registered.`,
         );
         this.submitting = false;
+        this.cdr.markForCheck();
         this.router.navigate(['/customers']);
       },
       error: (err) => {
@@ -104,6 +108,7 @@ export class CustomerFormComponent implements OnInit {
         this.errorMessage = parsed.message;
         this.serverErrors = parsed.validationErrors;
         this.submitting = false;
+        this.cdr.markForCheck();
       },
     });
   }

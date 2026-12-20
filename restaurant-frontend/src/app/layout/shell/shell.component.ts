@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { DiningTableService } from '../../core/services/dining-table.service';
 
 @Component({
@@ -60,6 +60,7 @@ import { DiningTableService } from '../../core/services/dining-table.service';
   `,
 })
 export class ShellComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   mobileSidebarOpen = false;
   apiConnected: boolean | null = null;
 
@@ -73,9 +74,11 @@ export class ShellComponent implements OnInit {
     this.tableService.getAll().subscribe({
       next: () => {
         this.apiConnected = true;
+        this.cdr.markForCheck();
       },
       error: () => {
         this.apiConnected = false;
+        this.cdr.markForCheck();
       },
     });
   }

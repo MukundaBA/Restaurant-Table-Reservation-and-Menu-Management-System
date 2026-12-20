@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Reservation } from '../../core/models/reservation.model';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
@@ -12,6 +12,7 @@ import { parseApiError } from '../../core/utils/error-helper';
   templateUrl: './reservation-detail.component.html',
 })
 export class ReservationDetailComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   reservation: Reservation | null = null;
   loading = false;
   busy = false;
@@ -41,10 +42,12 @@ export class ReservationDetailComponent implements OnInit {
       next: (reservation) => {
         this.reservation = reservation;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         this.errorMessage = parseApiError(error).message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -68,10 +71,12 @@ export class ReservationDetailComponent implements OnInit {
       next: (updated) => {
         this.reservation = updated;
         this.busy = false;
+        this.cdr.markForCheck();
         this.notification.success('Reservation cancelled.');
       },
       error: (error) => {
         this.busy = false;
+        this.cdr.markForCheck();
         this.notification.error(parseApiError(error).message, 'Unable to Cancel');
       },
     });
@@ -96,10 +101,12 @@ export class ReservationDetailComponent implements OnInit {
       next: (updated) => {
         this.reservation = updated;
         this.busy = false;
+        this.cdr.markForCheck();
         this.notification.success('Guest checked in.');
       },
       error: (error) => {
         this.busy = false;
+        this.cdr.markForCheck();
         this.notification.error(parseApiError(error).message, 'Unable to Check In');
       },
     });

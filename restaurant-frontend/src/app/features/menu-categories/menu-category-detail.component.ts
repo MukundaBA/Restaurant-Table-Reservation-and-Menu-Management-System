@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { MenuCategory } from '../../core/models/menu-category.model';
@@ -15,6 +15,7 @@ import { parseApiError } from '../../core/utils/error-helper';
   templateUrl: './menu-category-detail.component.html',
 })
 export class MenuCategoryDetailComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   loading = false;
   errorMessage = '';
   category: MenuCategory | null = null;
@@ -47,10 +48,12 @@ export class MenuCategoryDetailComponent implements OnInit {
         this.category = category;
         this.items = allItems.filter((item) => item.category?.categoryId === category.categoryId);
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = parseApiError(err).message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }

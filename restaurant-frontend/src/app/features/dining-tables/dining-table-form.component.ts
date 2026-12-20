@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DiningTableStatus } from '../../core/models/dining-table.model';
@@ -12,6 +12,7 @@ import { parseApiError } from '../../core/utils/error-helper';
   templateUrl: './dining-table-form.component.html',
 })
 export class DiningTableFormComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   form: FormGroup;
   tableId: number | null = null;
   isEditMode = false;
@@ -40,6 +41,7 @@ export class DiningTableFormComponent implements OnInit {
     this.tableService.getAll().subscribe({
       next: (tables) => {
         this.existingSections = Array.from(new Set(tables.map((t) => t.sectionName))).sort();
+        this.cdr.markForCheck();
       },
     });
 
@@ -63,10 +65,12 @@ export class DiningTableFormComponent implements OnInit {
           tableStatus: (table.tableStatus || 'AVAILABLE').toUpperCase(),
         });
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = parseApiError(err).message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -101,6 +105,7 @@ export class DiningTableFormComponent implements OnInit {
             : `Table ${saved.tableNumber} created.`,
         );
         this.submitting = false;
+        this.cdr.markForCheck();
         this.router.navigate(['/dining-tables']);
       },
       error: (err) => {
@@ -108,6 +113,7 @@ export class DiningTableFormComponent implements OnInit {
         this.errorMessage = parsed.message;
         this.serverErrors = parsed.validationErrors;
         this.submitting = false;
+        this.cdr.markForCheck();
       },
     });
   }

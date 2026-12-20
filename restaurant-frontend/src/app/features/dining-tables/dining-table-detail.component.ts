@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { DiningTable } from '../../core/models/dining-table.model';
@@ -15,6 +15,7 @@ import { parseApiError } from '../../core/utils/error-helper';
   templateUrl: './dining-table-detail.component.html',
 })
 export class DiningTableDetailComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   loading = false;
   errorMessage = '';
   table: DiningTable | null = null;
@@ -49,10 +50,12 @@ export class DiningTableDetailComponent implements OnInit {
           .filter((r) => r.diningTable?.tableId === table.tableId)
           .sort((a, b) => b.reservationDate.localeCompare(a.reservationDate));
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = parseApiError(err).message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }

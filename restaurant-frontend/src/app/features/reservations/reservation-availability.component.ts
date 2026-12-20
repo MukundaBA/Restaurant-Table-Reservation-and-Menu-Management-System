@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectorRef, inject } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -30,6 +30,7 @@ function tomorrowDate(): string {
   templateUrl: './reservation-availability.component.html',
 })
 export class ReservationAvailabilityComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
   readonly minDate = toIsoDateString();
   readonly form: FormGroup;
   tables: DiningTable[] = [];
@@ -92,6 +93,7 @@ export class ReservationAvailabilityComponent {
         }
         this.tables = tables;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         if (requestId !== this.requestId) {
@@ -99,6 +101,7 @@ export class ReservationAvailabilityComponent {
         }
         this.errorMessage = parseApiError(error).message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }

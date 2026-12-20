@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { MenuCategory } from '../../core/models/menu-category.model';
 import { MenuItem } from '../../core/models/menu-item.model';
@@ -14,6 +14,7 @@ import { parseApiError } from '../../core/utils/error-helper';
   templateUrl: './menu-category-list.component.html',
 })
 export class MenuCategoryListComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   loading = false;
   busyId: number | null = null;
   errorMessage = '';
@@ -50,10 +51,12 @@ export class MenuCategoryListComponent implements OnInit {
         );
         this.computeItemCounts(items);
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = parseApiError(err).message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -116,11 +119,13 @@ export class MenuCategoryListComponent implements OnInit {
             `Category "${updated.categoryName}" marked as ${updated.active ? 'Active' : 'Inactive'}.`,
           );
           this.busyId = null;
+          this.cdr.markForCheck();
           this.loadData();
         },
         error: (err) => {
           this.notification.error(parseApiError(err).message, 'Update Failed');
           this.busyId = null;
+          this.cdr.markForCheck();
         },
       });
   }
@@ -149,11 +154,13 @@ export class MenuCategoryListComponent implements OnInit {
       next: () => {
         this.notification.success(`Category "${category.categoryName}" deleted.`);
         this.busyId = null;
+        this.cdr.markForCheck();
         this.loadData();
       },
       error: (err) => {
         this.notification.error(parseApiError(err).message, 'Delete Blocked');
         this.busyId = null;
+        this.cdr.markForCheck();
       },
     });
   }

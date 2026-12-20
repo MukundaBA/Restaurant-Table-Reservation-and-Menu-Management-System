@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { MenuCategory } from '../../core/models/menu-category.model';
 import { MenuItem } from '../../core/models/menu-item.model';
@@ -14,6 +14,7 @@ import { parseApiError } from '../../core/utils/error-helper';
   templateUrl: './menu-item-list.component.html',
 })
 export class MenuItemListComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   loading = false;
   busyId: number | null = null;
   errorMessage = '';
@@ -52,10 +53,12 @@ export class MenuItemListComponent implements OnInit {
           a.categoryName.localeCompare(b.categoryName),
         );
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = parseApiError(err).message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -123,11 +126,13 @@ export class MenuItemListComponent implements OnInit {
       next: (updated) => {
         this.notification.success(`"${updated.itemName}" marked as ${updated.availabilityStatus}.`);
         this.busyId = null;
+        this.cdr.markForCheck();
         this.loadData();
       },
       error: (err) => {
         this.notification.error(parseApiError(err).message, 'Update Failed');
         this.busyId = null;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -151,11 +156,13 @@ export class MenuItemListComponent implements OnInit {
       next: () => {
         this.notification.success(`"${item.itemName}" deleted.`);
         this.busyId = null;
+        this.cdr.markForCheck();
         this.loadData();
       },
       error: (err) => {
         this.notification.error(parseApiError(err).message, 'Delete Failed');
         this.busyId = null;
+        this.cdr.markForCheck();
       },
     });
   }

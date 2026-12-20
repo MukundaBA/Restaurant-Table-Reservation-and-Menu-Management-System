@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MenuItem } from '../../core/models/menu-item.model';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
@@ -12,6 +12,7 @@ import { parseApiError } from '../../core/utils/error-helper';
   templateUrl: './menu-item-detail.component.html',
 })
 export class MenuItemDetailComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   loading = false;
   errorMessage = '';
   item: MenuItem | null = null;
@@ -38,10 +39,12 @@ export class MenuItemDetailComponent implements OnInit {
       next: (item) => {
         this.item = item;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = parseApiError(err).message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }

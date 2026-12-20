@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -42,6 +42,7 @@ function tomorrowDate(): string {
   templateUrl: './reservation-form.component.html',
 })
 export class ReservationFormComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   readonly minDate = toIsoDateString();
   readonly form: FormGroup;
   readonly isEditMode: boolean;
@@ -118,6 +119,7 @@ export class ReservationFormComponent implements OnInit {
           });
         }
         this.loading = false;
+        this.cdr.markForCheck();
         if (
           (reservation && reservation.status !== 'CANCELLED') ||
           (!reservation && this.requestedTableId)
@@ -128,6 +130,7 @@ export class ReservationFormComponent implements OnInit {
       error: (error) => {
         this.errorMessage = parseApiError(error).message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -198,6 +201,7 @@ export class ReservationFormComponent implements OnInit {
             this.form.get('tableId')?.setValue(preferredId);
           }
           this.availabilityLoading = false;
+          this.cdr.markForCheck();
         },
         error: (error) => {
           if (requestId !== this.availabilityRequestId) {
@@ -205,6 +209,7 @@ export class ReservationFormComponent implements OnInit {
           }
           this.errorMessage = parseApiError(error).message;
           this.availabilityLoading = false;
+          this.cdr.markForCheck();
         },
       });
   }
@@ -268,6 +273,7 @@ export class ReservationFormComponent implements OnInit {
           this.isEditMode ? 'Reservation updated.' : 'Reservation created and confirmed.',
         );
         this.submitting = false;
+        this.cdr.markForCheck();
         this.router.navigate(['/reservations', saved.reservationId]);
       },
       error: (error) => {
@@ -275,6 +281,7 @@ export class ReservationFormComponent implements OnInit {
         this.errorMessage = parsed.message;
         this.serverErrors = parsed.validationErrors;
         this.submitting = false;
+        this.cdr.markForCheck();
       },
     });
   }

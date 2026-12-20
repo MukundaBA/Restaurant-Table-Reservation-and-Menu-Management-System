@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MenuCategory } from '../../core/models/menu-category.model';
@@ -14,6 +14,7 @@ import { parseApiError } from '../../core/utils/error-helper';
   templateUrl: './menu-item-form.component.html',
 })
 export class MenuItemFormComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
   form: FormGroup;
   categories: MenuCategory[] = [];
   itemId: number | null = null;
@@ -69,9 +70,11 @@ export class MenuItemFormComponent implements OnInit {
         this.categories = [...categories].sort((a, b) =>
           a.categoryName.localeCompare(b.categoryName),
         );
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = parseApiError(err).message;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -90,10 +93,12 @@ export class MenuItemFormComponent implements OnInit {
           availabilityStatus: (item.availabilityStatus || 'AVAILABLE').toUpperCase(),
         });
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = parseApiError(err).message;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -131,6 +136,7 @@ export class MenuItemFormComponent implements OnInit {
             : `Menu item "${saved.itemName}" created.`,
         );
         this.submitting = false;
+        this.cdr.markForCheck();
         this.router.navigate(['/menu-items']);
       },
       error: (err) => {
@@ -138,6 +144,7 @@ export class MenuItemFormComponent implements OnInit {
         this.errorMessage = parsed.message;
         this.serverErrors = parsed.validationErrors;
         this.submitting = false;
+        this.cdr.markForCheck();
       },
     });
   }
