@@ -3,7 +3,7 @@
     "_postman_id": "f52b4959-b335-4975-8d4d-bc41c4471fc6",
     "name": "Restaurant Table Reservation System API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Select the local restaurant environment and a future reservationDate. Run each folder in order on a test database. Brackets show expected HTTP status. The create requests save generated IDs. Reservations retain their customer and table after cancellation. See the backend README for verification and cleanup."
+    "description": "Select the local restaurant environment and a future reservationDate. Run each folder in order on a test database. Brackets show expected HTTP status. The create requests save generated IDs. Reservations retain their customer and table after cancellation. See the repository root README for application setup."
   },
   "item": [
     {

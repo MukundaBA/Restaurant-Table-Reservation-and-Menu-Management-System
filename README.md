@@ -22,7 +22,7 @@ A college project for restaurant reservations, table availability, customers, an
 
 - Java 21 or later.
 - Node.js 24.15 or later, npm, and MySQL.
-- A configured `restaurant_db` database. See the [backend README](restaurant-backend/README.md) for setup details.
+- A configured `restaurant_db` database with the project schema. The schema dump is in [database/restaurant_db.sql](database/restaurant_db.sql); importing it drops and recreates the tables, so use a fresh database or back up existing data first.
 
 ### Start the backend
 
@@ -65,6 +65,10 @@ Open `http://localhost:4200` in your browser. Keep both terminals running.
 | Check in a guest | `POST /api/reservations/{id}/check-in` |
 
 The backend validates table capacity, booking conflicts, and reservation times.
+
+## API tests
+
+Import the [Postman collection](restaurant-backend/postman/Restaurant.postman_collection.json) and [local environment](restaurant-backend/postman/Restaurant.local.postman_environment.json). Use a test database because the requests create and modify data.
 
 ## Photo attribution
 
