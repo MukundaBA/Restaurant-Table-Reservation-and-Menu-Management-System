@@ -1,4 +1,4 @@
-<div class="rm-page-header">
+<div class="rm-page-header rm-feature-header">
   <div>
     <h1 class="rm-page-title">Table Availability</h1>
     <p class="rm-page-subtitle">Find tables that fit a party size and reservation time</p>
@@ -10,10 +10,14 @@
 
 <app-error-banner title="Unable to find tables" [message]="errorMessage"></app-error-banner>
 
-<div class="rm-card p-4 mb-4">
+<div class="rm-card p-4 mb-4 rm-availability-search">
+  <div class="availability-search-intro">
+    <h2 class="h6 fw-bold mb-1">Search for a table</h2>
+    <p class="small text-muted mb-0">Choose a date, time window, and party size.</p>
+  </div>
   <form [formGroup]="form" (ngSubmit)="search()" novalidate>
-    <div class="row g-3 align-items-end">
-      <div class="col-12 col-sm-6 col-lg-3">
+    <div class="availability-form-grid">
+      <div class="availability-field">
         <label for="availabilityDate" class="form-label required">Date</label>
         <input
           id="availabilityDate"
@@ -28,7 +32,7 @@
           <div class="invalid-feedback">Choose a valid date that is not in the past.</div>
         }
       </div>
-      <div class="col-6 col-lg-2">
+      <div class="availability-field">
         <label for="availabilityStart" class="form-label required">Start Time</label>
         <input
           id="availabilityStart"
@@ -42,7 +46,7 @@
           <div class="invalid-feedback">Start time is required.</div>
         }
       </div>
-      <div class="col-6 col-lg-2">
+      <div class="availability-field">
         <label for="availabilityEnd" class="form-label required">End Time</label>
         <input
           id="availabilityEnd"
@@ -56,7 +60,7 @@
           <div class="invalid-feedback">End time is required.</div>
         }
       </div>
-      <div class="col-6 col-lg-2">
+      <div class="availability-field">
         <label for="availabilityGuests" class="form-label required">Guests</label>
         <input
           id="availabilityGuests"
@@ -72,7 +76,7 @@
           <div class="invalid-feedback">Enter a positive whole number of guests.</div>
         }
       </div>
-      <div class="col-6 col-lg-3">
+      <div class="availability-submit">
         <button type="submit" class="btn btn-brand w-100" [disabled]="loading">
           @if (loading) {
             <span class="spinner-border spinner-border-sm me-2" role="status"></span>

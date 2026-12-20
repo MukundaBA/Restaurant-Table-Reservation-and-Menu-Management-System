@@ -6,13 +6,10 @@ import { DiningTableService } from '../../core/services/dining-table.service';
   standalone: false,
   template: `
     <div class="rm-shell">
-      <app-sidebar [mobileOpen]="mobileSidebarOpen" (closeMobile)="mobileSidebarOpen = false"></app-sidebar>
+      <app-sidebar></app-sidebar>
 
       <div class="rm-main">
-        <app-header
-          [apiConnected]="apiConnected"
-          (toggleSidebar)="mobileSidebarOpen = !mobileSidebarOpen"
-        ></app-header>
+        <app-header [apiConnected]="apiConnected"></app-header>
 
         <main class="rm-content">
           <router-outlet></router-outlet>
@@ -27,12 +24,12 @@ import { DiningTableService } from '../../core/services/dining-table.service';
     .rm-shell {
       min-height: 100vh;
       display: flex;
+      flex-direction: column;
     }
 
     .rm-main {
       flex: 1;
       min-width: 0;
-      margin-left: var(--rm-sidebar-width);
       display: flex;
       flex-direction: column;
       min-height: 100vh;
@@ -40,28 +37,15 @@ import { DiningTableService } from '../../core/services/dining-table.service';
 
     .rm-content {
       flex: 1;
-      padding: 1.5rem;
+      padding: clamp(1rem, 2vw, 1.75rem);
       max-width: 1440px;
       width: 100%;
       margin: 0 auto;
-    }
-
-    @media (max-width: 991.98px) {
-      .rm-main {
-        margin-left: 0;
-      }
-    }
-
-    @media (max-width: 575.98px) {
-      .rm-content {
-        padding: 1rem;
-      }
     }
   `,
 })
 export class ShellComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
-  mobileSidebarOpen = false;
   apiConnected: boolean | null = null;
 
   constructor(private readonly tableService: DiningTableService) {}

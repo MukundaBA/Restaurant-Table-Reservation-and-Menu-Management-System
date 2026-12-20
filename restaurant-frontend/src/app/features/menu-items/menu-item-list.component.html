@@ -1,9 +1,10 @@
-<div class="rm-page-header">
+<div class="rm-page-header menu-page-header">
   <div>
+    <div class="menu-page-kicker"><i class="bi bi-stars me-1"></i> The menu</div>
     <h1 class="rm-page-title">Menu Items</h1>
-    <p class="rm-page-subtitle">Manage dishes, pricing, categories, dietary labels, and availability</p>
+    <p class="rm-page-subtitle">A considered collection of dishes, ready for service.</p>
   </div>
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2">
     <button type="button" class="btn btn-light border" [disabled]="loading" (click)="loadData()">
       <i class="bi bi-arrow-clockwise me-1"></i>Refresh
     </button>
@@ -20,8 +21,8 @@
   (retry)="loadData()"
 ></app-error-banner>
 
-<div class="rm-card overflow-hidden">
-  <div class="p-3 border-bottom bg-white">
+<div class="rm-card menu-catalog overflow-hidden">
+  <div class="menu-filter-panel">
     <div class="row g-2 align-items-center">
       <div class="col-12 col-lg-4">
         <app-search-bar
@@ -89,69 +90,68 @@
       }
     </app-empty-state>
   } @else {
-    <div class="table-responsive">
-      <table class="table rm-table mb-0">
-        <thead>
-          <tr>
-            <th>Item</th>
-            <th>Category</th>
-            <th>Dietary</th>
-            <th class="text-end">Price</th>
-            <th>Status</th>
-            <th class="text-end">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of pagedItems; track item.itemId) {
-            <tr>
-              <td>
+    <div class="row g-3 g-lg-4 p-3 p-lg-4 menu-card-grid">
+      @for (item of pagedItems; track item.itemId; let index = $index) {
+        <div class="col-12 col-sm-6 col-xl-4">
+          <article class="rm-card menu-item-card">
+            <div class="menu-item-photo">
+              @if (getItemImage(item); as image) {
+                <img
+                  [src]="image"
+                  [alt]="getItemImageAlt(item)"
+                  [attr.loading]="index < 3 ? 'eager' : 'lazy'"
+                  decoding="async"
+                />
+              } @else {
+                <div class="menu-item-photo-placeholder" aria-hidden="true">
+                  <i class="bi" [ngClass]="getItemImagePlaceholderIcon(item)"></i>
+                </div>
+              }
+              <span class="menu-item-price">{{ item.price | currency: 'INR' }}</span>
+            </div>
+            <div class="menu-item-content">
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <span class="menu-item-category">
+                  {{ item.category.categoryName || 'Menu selection' }}
+                </span>
+                <app-status-badge [status]="item.availabilityStatus"></app-status-badge>
+              </div>
+              <a
+                [routerLink]="['/menu-items', item.itemId]"
+                class="text-decoration-none"
+              >
+                <h2 class="menu-item-title">{{ item.itemName }}</h2>
+              </a>
+              <p class="menu-item-description">
+                {{ item.description || 'Prepared fresh by the kitchen.' }}
+              </p>
+              @if (item.dietaryLabel) {
+                <span class="menu-item-dietary">{{ item.dietaryLabel }}</span>
+              }
+              <div class="menu-item-actions">
                 <a
                   [routerLink]="['/menu-items', item.itemId]"
-                  class="fw-semibold text-decoration-none text-dark"
-                >
-                  {{ item.itemName }}
-                </a>
-                @if (item.description) {
-                  <div class="small text-muted text-truncate" style="max-width: 280px;">
-                    {{ item.description }}
-                  </div>
-                }
-              </td>
-              <td>
-                <a
-                  [routerLink]="['/menu-categories', item.category.categoryId]"
-                  class="text-decoration-none text-secondary"
-                >
-                  {{ item.category.categoryName || 'Category #' + item.category.categoryId }}
-                </a>
-              </td>
-              <td>
-                @if (item.dietaryLabel) {
-                  <span class="rm-badge rm-badge-neutral">{{ item.dietaryLabel }}</span>
-                } @else {
-                  <span class="text-muted">—</span>
-                }
-              </td>
-              <td class="text-end fw-semibold">{{ item.price | currency: 'INR' }}</td>
-              <td><app-status-badge [status]="item.availabilityStatus"></app-status-badge></td>
-              <td class="text-end text-nowrap">
-                <a
-                  [routerLink]="['/menu-items', item.itemId]"
-                  class="btn btn-sm btn-light border me-1"
+                  class="btn btn-sm btn-light border"
+                  [attr.aria-label]="'View ' + item.itemName + ' details'"
                   title="View details"
                 >
                   <i class="bi bi-eye"></i>
                 </a>
                 <a
                   [routerLink]="['/menu-items', item.itemId, 'edit']"
-                  class="btn btn-sm btn-light border me-1"
+                  class="btn btn-sm btn-light border"
+                  [attr.aria-label]="'Edit ' + item.itemName"
                   title="Edit item"
                 >
                   <i class="bi bi-pencil"></i>
                 </a>
                 <button
                   type="button"
-                  class="btn btn-sm btn-light border me-1"
+                  class="btn btn-sm btn-light border"
+                  [attr.aria-label]="
+                    (item.availabilityStatus === 'AVAILABLE' ? 'Mark unavailable ' : 'Mark available ') +
+                    item.itemName
+                  "
                   [title]="item.availabilityStatus === 'AVAILABLE' ? 'Mark unavailable' : 'Mark available'"
                   [disabled]="busyId === item.itemId"
                   (click)="toggleAvailability(item)"
@@ -168,17 +168,18 @@
                 <button
                   type="button"
                   class="btn btn-sm btn-outline-danger"
+                  [attr.aria-label]="'Delete ' + item.itemName"
                   title="Delete item"
                   [disabled]="busyId === item.itemId"
                   (click)="deleteItem(item)"
                 >
                   <i class="bi bi-trash"></i>
                 </button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+              </div>
+            </div>
+          </article>
+        </div>
+      }
     </div>
 
     <app-pagination

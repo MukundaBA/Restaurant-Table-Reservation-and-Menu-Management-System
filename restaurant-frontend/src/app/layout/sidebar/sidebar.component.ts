@@ -1,5 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { environment } from '../../../environments/environment';
+import { Component } from '@angular/core';
 
 interface NavItem {
   label: string;
@@ -17,11 +16,7 @@ interface NavGroup {
   selector: 'app-sidebar',
   standalone: false,
   template: `
-    @if (mobileOpen) {
-      <div class="sidebar-backdrop d-lg-none" (click)="closeMobile.emit()"></div>
-    }
-
-    <aside class="rm-sidebar" [class.open]="mobileOpen" aria-label="Primary navigation">
+    <aside class="rm-sidebar" aria-label="Primary navigation">
       <div class="rm-brand">
         <div class="rm-brand-icon">
           <i class="bi bi-cup-hot-fill"></i>
@@ -30,27 +25,17 @@ interface NavGroup {
           <div class="rm-brand-title">DineFlow</div>
           <div class="rm-brand-sub">Restaurant Manager</div>
         </div>
-        <button
-          type="button"
-          class="btn btn-sm text-white-50 ms-auto d-lg-none"
-          aria-label="Close navigation"
-          (click)="closeMobile.emit()"
-        >
-          <i class="bi bi-x-lg"></i>
-        </button>
       </div>
 
-      <nav class="rm-nav">
+      <nav class="rm-nav" aria-label="Sections">
         @for (group of navGroups; track group.title) {
           <div class="rm-nav-group">
-            <div class="rm-nav-group-title">{{ group.title }}</div>
             @for (item of group.items; track item.route) {
               <a
                 class="rm-nav-link"
                 [routerLink]="item.route"
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: !!item.exact }"
-                (click)="closeMobile.emit()"
               >
                 <i class="bi" [ngClass]="item.icon"></i>
                 <span>{{ item.label }}</span>
@@ -59,44 +44,42 @@ interface NavGroup {
           </div>
         }
       </nav>
-
-      <div class="rm-sidebar-footer">
-        <div class="small text-white-50">Backend API</div>
-        <div class="small text-light text-truncate" [title]="apiBaseUrl">
-          <i class="bi bi-hdd-network me-1 text-warning"></i>{{ apiBaseUrl }}
-        </div>
-      </div>
     </aside>
   `,
   styles: `
-    .rm-sidebar {
-      position: fixed;
+    :host {
+      display: block;
+      position: sticky;
       top: 0;
-      left: 0;
-      bottom: 0;
-      width: var(--rm-sidebar-width);
+      z-index: 1040;
+    }
+
+    .rm-sidebar {
+      min-height: var(--rm-nav-height);
       background-color: var(--rm-sidebar-bg);
       color: var(--rm-sidebar-text);
       display: flex;
-      flex-direction: column;
-      z-index: 1040;
-      transition: transform 0.25s ease;
+      align-items: center;
+      padding: 0 1.25rem;
+      border-bottom: 1px solid rgba(247, 239, 231, 0.12);
+      box-shadow: 0 4px 16px rgba(43, 37, 45, 0.16);
     }
 
     .rm-brand {
-      height: var(--rm-header-height);
-      padding: 0 1.25rem;
+      flex: 0 0 auto;
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-right: 1.25rem;
+      margin-right: 0.5rem;
+      border-right: 1px solid rgba(247, 239, 231, 0.18);
     }
 
     .rm-brand-icon {
       width: 38px;
       height: 38px;
       border-radius: 0.6rem;
-      background-color: var(--rm-primary);
+      background-color: var(--rm-accent);
       color: #fff;
       display: flex;
       align-items: center;
@@ -114,52 +97,64 @@ interface NavGroup {
 
     .rm-brand-sub {
       font-size: 0.72rem;
-      color: #a8a29e;
+      color: rgba(247, 239, 231, 0.72);
       margin-top: 0.15rem;
     }
 
     .rm-nav {
-      flex: 1;
-      overflow-y: auto;
-      padding: 1rem 0.75rem;
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      gap: 0.35rem;
+      min-width: 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.55rem 0;
+      scrollbar-width: none;
+    }
+
+    .rm-nav::-webkit-scrollbar {
+      display: none;
     }
 
     .rm-nav-group {
-      margin-bottom: 1.25rem;
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 0.2rem;
     }
 
     .rm-nav-group-title {
-      font-size: 0.68rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #78716c;
-      padding: 0 0.75rem;
-      margin-bottom: 0.4rem;
+      display: none;
+    }
+
+    .rm-nav-group + .rm-nav-group {
+      border-left: 1px solid rgba(247, 239, 231, 0.18);
+      padding-left: 0.5rem;
     }
 
     .rm-nav-link {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
-      padding: 0.6rem 0.75rem;
-      border-radius: 0.5rem;
+      gap: 0.45rem;
+      padding: 0.55rem 0.65rem;
+      border-radius: 0.6rem;
       color: var(--rm-sidebar-text);
       text-decoration: none;
-      font-size: 0.9rem;
+      font-size: 0.84rem;
       font-weight: 500;
-      margin-bottom: 0.15rem;
-      transition: background-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
     }
 
     .rm-nav-link i {
-      font-size: 1.05rem;
-      width: 1.25rem;
+      font-size: 0.95rem;
+      width: 1rem;
       text-align: center;
     }
 
     .rm-nav-link:hover {
-      background-color: var(--rm-sidebar-surface);
+      background-color: rgba(247, 239, 231, 0.12);
       color: #fff;
     }
 
@@ -168,39 +163,37 @@ interface NavGroup {
       color: #fff;
     }
 
-    .rm-sidebar-footer {
-      padding: 0.9rem 1.25rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      background-color: rgba(0, 0, 0, 0.15);
-    }
-
-    .sidebar-backdrop {
-      position: fixed;
-      inset: 0;
-      background-color: rgba(28, 25, 23, 0.55);
-      z-index: 1035;
-    }
-
-    @media (max-width: 991.98px) {
+    @media (max-width: 767.98px) {
       .rm-sidebar {
-        transform: translateX(-100%);
+        padding: 0 0.5rem;
       }
 
-      .rm-sidebar.open {
-        transform: translateX(0);
+      .rm-brand {
+        gap: 0.5rem;
+        padding-right: 0.75rem;
+        margin-right: 0.25rem;
+      }
+
+      .rm-brand-icon {
+        width: 34px;
+        height: 34px;
+      }
+
+      .rm-brand-sub {
+        display: none;
+      }
+
+      .rm-nav-link {
+        padding-inline: 0.55rem;
       }
     }
   `,
 })
 export class SidebarComponent {
-  @Input() mobileOpen = false;
-  @Output() closeMobile = new EventEmitter<void>();
-  readonly apiBaseUrl = environment.apiBaseUrl;
-
   readonly navGroups: NavGroup[] = [
     {
       title: 'Overview',
-      items: [{ label: 'Dashboard', route: '/dashboard', icon: 'bi-speedometer2', exact: true }],
+      items: [{ label: 'Overview', route: '/dashboard', icon: 'bi-speedometer2', exact: true }],
     },
     {
       title: 'Operations',

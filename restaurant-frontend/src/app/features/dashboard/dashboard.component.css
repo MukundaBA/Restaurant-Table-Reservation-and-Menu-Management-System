@@ -1,5 +1,74 @@
+.rm-dashboard-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 172px;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: var(--rm-radius);
+  color: #fff;
+  background-color: var(--rm-sidebar-bg);
+  background-image:
+    linear-gradient(90deg, rgba(43, 37, 45, 0.84), rgba(67, 52, 61, 0.64) 58%, rgba(85, 48, 45, 0.27)),
+    url('/images/restaurant-hero.png');
+  background-size: cover;
+  background-position: center 54%;
+}
+
+.rm-dashboard-hero::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: clamp(1rem, 4vw, 3rem);
+  width: clamp(112px, 16vw, 190px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: url('/images/plate-lettering.png') center / cover no-repeat;
+  opacity: 0.1;
+  mix-blend-mode: screen;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.rm-dashboard-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.rm-dashboard-hero .rm-page-title {
+  color: #fff;
+}
+
+.rm-dashboard-hero .rm-page-subtitle {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.rm-dashboard-hero .btn-outline-brand {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.72);
+}
+
+.rm-dashboard-hero .btn-outline-brand:hover,
+.rm-dashboard-hero .btn-outline-brand:focus-visible {
+  background-color: #fff;
+  border-color: #fff;
+  color: var(--rm-primary-hover);
+}
+
+.rm-dashboard-hero .btn-brand {
+  background-color: var(--rm-accent);
+  border-color: var(--rm-accent);
+}
+
+.rm-dashboard-hero .btn-brand:hover,
+.rm-dashboard-hero .btn-brand:focus-visible {
+  background-color: #bd8c36;
+  border-color: #bd8c36;
+}
+
 .kpi-card {
   padding: 1.25rem;
+  animation: rm-page-enter 320ms ease-out both;
 }
 
 .kpi-label {
@@ -34,23 +103,23 @@
 }
 
 .kpi-amber {
-  background-color: #fef3c7;
-  color: #b45309;
+  background-color: var(--rm-primary-soft);
+  color: var(--rm-accent);
 }
 
 .kpi-blue {
-  background-color: #dbeafe;
-  color: #1d4ed8;
+  background-color: rgba(67, 52, 61, 0.1);
+  color: var(--rm-sidebar-surface);
 }
 
 .kpi-red {
-  background-color: #fee2e2;
-  color: #dc2626;
+  background-color: rgba(168, 71, 53, 0.12);
+  color: var(--rm-primary);
 }
 
 .kpi-green {
-  background-color: #dcfce7;
-  color: #15803d;
+  background-color: rgba(109, 127, 85, 0.12);
+  color: #596846;
 }
 
 .stat-link {
@@ -58,10 +127,10 @@
   display: flex;
   align-items: center;
   gap: 0.9rem;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
-.stat-link:hover {
+.stat-link:focus-visible {
   transform: translateY(-2px);
   box-shadow: var(--rm-shadow-md);
   border-color: var(--rm-primary);
@@ -84,7 +153,7 @@
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--rm-border);
   border-radius: 0.5rem;
-  background-color: #fafaf9;
+  background-color: #f8f3ed;
 }
 
 .table-tile {
@@ -93,15 +162,16 @@
   border: 1px solid var(--rm-border);
   background-color: #fff;
   height: 100%;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .tile-available {
-  border-left: 4px solid #16a34a;
+  border-left: 4px solid var(--rm-primary);
 }
 
 .tile-occupied {
-  border-left: 4px solid #d97706;
-  background-color: #fffbeb;
+  border-left: 4px solid var(--rm-accent);
+  background-color: #fff9ed;
 }
 
 .tile-maintenance {
@@ -112,6 +182,65 @@
 .spin {
   display: inline-block;
   animation: rm-spin 0.8s linear infinite;
+}
+
+@media (max-width: 575.98px) {
+  .rm-dashboard-hero {
+    min-height: 0;
+  }
+
+  .rm-dashboard-hero::after {
+    right: -1rem;
+    width: 112px;
+  }
+
+}
+
+@media (hover: hover) {
+  .stat-link:hover,
+  .table-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--rm-shadow-md);
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .rm-table {
+    table-layout: fixed;
+  }
+
+  .rm-table th,
+  .rm-table td {
+    padding-inline: 0.55rem;
+  }
+
+  .rm-table th:nth-child(1) {
+    width: 22%;
+  }
+
+  .rm-table th:nth-child(2) {
+    width: 20%;
+  }
+
+  .rm-table th:nth-child(3) {
+    width: 16%;
+  }
+
+  .rm-table th:nth-child(4) {
+    width: 7%;
+  }
+
+  .rm-table th:nth-child(5) {
+    width: 19%;
+  }
+
+  .rm-table th:nth-child(6) {
+    width: 16%;
+  }
+
+  .rm-table tbody td:first-child .small {
+    white-space: nowrap;
+  }
 }
 
 @keyframes rm-spin {

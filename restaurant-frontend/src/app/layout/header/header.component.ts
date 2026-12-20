@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -7,14 +7,6 @@ import { environment } from '../../../environments/environment';
   template: `
     <header class="rm-header">
       <div class="d-flex align-items-center gap-3">
-        <button
-          type="button"
-          class="btn btn-light border d-lg-none"
-          aria-label="Open navigation menu"
-          (click)="toggleSidebar.emit()"
-        >
-          <i class="bi bi-list fs-5"></i>
-        </button>
         <div>
           <span class="fw-semibold text-dark">{{ currentDateLabel }}</span>
           <span class="text-muted small d-none d-sm-inline ms-2">Restaurant Operations</span>
@@ -49,17 +41,23 @@ import { environment } from '../../../environments/environment';
     </header>
   `,
   styles: `
+    :host {
+      display: block;
+      position: sticky;
+      top: var(--rm-nav-height);
+      z-index: 1020;
+    }
+
     .rm-header {
       height: var(--rm-header-height);
-      background-color: #ffffff;
+      background-color: rgba(255, 255, 255, 0.94);
       border-bottom: 1px solid var(--rm-border);
       padding: 0 1.5rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      position: sticky;
-      top: 0;
-      z-index: 1020;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 2px 8px rgba(28, 25, 23, 0.035);
     }
 
     @media (max-width: 575.98px) {
@@ -71,7 +69,6 @@ import { environment } from '../../../environments/environment';
 })
 export class HeaderComponent {
   @Input() apiConnected: boolean | null = null;
-  @Output() toggleSidebar = new EventEmitter<void>();
   readonly apiBaseUrl = environment.apiBaseUrl;
 
   readonly currentDateLabel = new Date().toLocaleDateString('en-US', {

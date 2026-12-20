@@ -7,6 +7,7 @@ import { MenuCategoryService } from '../../core/services/menu-category.service';
 import { MenuItemService } from '../../core/services/menu-item.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { parseApiError } from '../../core/utils/error-helper';
+import { resolveMenuItemPhoto } from '../../core/utils/menu-item-image';
 
 @Component({
   selector: 'app-menu-item-list',
@@ -98,6 +99,20 @@ export class MenuItemListComponent implements OnInit {
   get pagedItems(): MenuItem[] {
     const start = (this.currentPage - 1) * this.pageSize;
     return this.filteredItems.slice(start, start + this.pageSize);
+  }
+
+  getItemImage(item: MenuItem): string {
+    return resolveMenuItemPhoto(item)?.src ?? '';
+  }
+
+  getItemImagePlaceholderIcon(item: MenuItem): string {
+    return item.category?.categoryName?.trim().toLowerCase() === 'drinks'
+      ? 'bi-cup-straw'
+      : 'bi-egg-fried';
+  }
+
+  getItemImageAlt(item: MenuItem): string {
+    return resolveMenuItemPhoto(item)?.alt ?? '';
   }
 
   onFilterChange(): void {

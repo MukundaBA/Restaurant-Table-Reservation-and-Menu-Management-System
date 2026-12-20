@@ -1,4 +1,4 @@
-<div class="rm-page-header">
+<div class="rm-page-header rm-feature-header">
   <div>
     <h1 class="rm-page-title">Dining Tables</h1>
     <p class="rm-page-subtitle">
@@ -44,7 +44,7 @@
 ></app-error-banner>
 
 <div class="rm-card overflow-hidden">
-  <div class="p-3 border-bottom bg-white">
+  <div class="p-3 border-bottom rm-list-toolbar">
     <div class="row g-2 align-items-center">
       <div class="col-12 col-md-5">
         <app-search-bar
@@ -101,7 +101,7 @@
     </app-empty-state>
   } @else if (viewMode === 'table') {
     <div class="table-responsive">
-      <table class="table rm-table mb-0">
+      <table class="table rm-table dining-table-list-table mb-0">
         <thead>
           <tr>
             <th>Table</th>
