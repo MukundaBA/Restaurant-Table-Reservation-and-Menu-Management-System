@@ -6,6 +6,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ import org.springframework.util.Assert;
 import com.bmsce.restaurantreservation.entity.Customer;
 import com.bmsce.restaurantreservation.entity.DiningTable;
 import com.bmsce.restaurantreservation.entity.Reservation;
+import com.bmsce.restaurantreservation.event.ReservationLifecycleEvent;
 import com.bmsce.restaurantreservation.exception.InvalidRequestException;
 import com.bmsce.restaurantreservation.exception.ResourceConflictException;
 import com.bmsce.restaurantreservation.exception.ResourceNotFoundException;
@@ -33,12 +35,16 @@ public class ReservationService {
     private final ReservationRepository reservationRepository;
     private final CustomerRepository customerRepository;
     private final DiningTableRepository tableRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ReservationService(ReservationRepository reservationRepository,
-                              CustomerRepository customerRepository, DiningTableRepository tableRepository) {
+                              CustomerRepository customerRepository,
+                              DiningTableRepository tableRepository,
+                              ApplicationEventPublisher eventPublisher) {
         this.reservationRepository = reservationRepository;
         this.customerRepository = customerRepository;
         this.tableRepository = tableRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -62,7 +68,10 @@ public class ReservationService {
         applyBookingDetails(created, reservation);
         created.setReservationCode(code);
         created.setStatus(CONFIRMED);
-        return reservationRepository.save(created);
+        Reservation saved = reservationRepository.save(created);
+        eventPublisher.publishEvent(
+                ReservationLifecycleEvent.from(saved, ReservationLifecycleEvent.Type.CREATED));
+        return saved;
     }
 
     public List<Reservation> getAllReservations() {
@@ -89,15 +98,44 @@ public class ReservationService {
         if (CANCELLED.equals(existing.getStatus())) {
             throw new ResourceConflictException("Cannot update a cancelled reservation");
         }
+        LocalDate previousDate = existing.getReservationDate();
+        LocalTime previousStart = existing.getStartTime();
+        LocalTime previousEnd = existing.getEndTime();
+        Integer previousTableNumber = existing.getDiningTable() != null
+                ? existing.getDiningTable().getTableNumber()
+                : null;
+
         applyBookingDetails(existing, reservation);
-        return reservationRepository.save(existing);
+
+        // Reset reminder status if the booking date or start time changed.
+        boolean slotStartChanged = !previousDate.equals(existing.getReservationDate())
+                || !previousStart.equals(existing.getStartTime());
+        if (slotStartChanged) {
+            existing.setReminderSentAt(null);
+        }
+
+        Reservation saved = reservationRepository.save(existing);
+        eventPublisher.publishEvent(ReservationLifecycleEvent.from(
+                saved,
+                ReservationLifecycleEvent.Type.UPDATED,
+                previousDate,
+                previousStart,
+                previousEnd,
+                previousTableNumber));
+        return saved;
     }
 
     @Transactional
     public Reservation cancelReservation(Integer reservationId) {
         Reservation existing = lockReservation(reservationId);
+        boolean wasCancelled = CANCELLED.equals(existing.getStatus());
         existing.setStatus(CANCELLED);
-        return reservationRepository.save(existing);
+        Reservation saved = reservationRepository.save(existing);
+        if (!wasCancelled) {
+            eventPublisher.publishEvent(
+                    ReservationLifecycleEvent.from(saved, ReservationLifecycleEvent.Type.CANCELLED));
+        }
+        return saved;
     }
 
     @Transactional
@@ -106,8 +144,14 @@ public class ReservationService {
         if (CANCELLED.equals(existing.getStatus())) {
             throw new ResourceConflictException("Cannot check in a cancelled reservation");
         }
+        boolean wasCheckedIn = CHECKED_IN.equals(existing.getStatus());
         existing.setStatus(CHECKED_IN);
-        return reservationRepository.save(existing);
+        Reservation saved = reservationRepository.save(existing);
+        if (!wasCheckedIn) {
+            eventPublisher.publishEvent(
+                    ReservationLifecycleEvent.from(saved, ReservationLifecycleEvent.Type.CHECKED_IN));
+        }
+        return saved;
     }
 
     private Reservation lockReservation(Integer reservationId) {

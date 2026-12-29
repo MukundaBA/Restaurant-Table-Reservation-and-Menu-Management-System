@@ -136,6 +136,80 @@
     </div>
   </div>
 
+  <!-- Email Notification KPI Cards -->
+  <div class="mb-4">
+    <div class="rm-section-label mb-2">Email Notifications</div>
+    <div class="row g-3">
+      <div class="col-6 col-xl-3">
+        <div class="rm-card kpi-card h-100">
+          <div class="d-flex align-items-start justify-content-between">
+            <div>
+              <div class="kpi-label">Reminders Sent</div>
+              <div class="kpi-value">{{ remindersSentCount }}</div>
+            </div>
+            <div class="kpi-icon kpi-green"><i class="bi bi-envelope-check"></i></div>
+          </div>
+          <div class="kpi-meta">{{ remindersSentTodayCount }} sent today</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-xl-3">
+        <div class="rm-card kpi-card h-100">
+          <div class="d-flex align-items-start justify-content-between">
+            <div>
+              <div class="kpi-label">Upcoming Unsent</div>
+              <div class="kpi-value">{{ upcomingUnsentCount }}</div>
+            </div>
+            <div class="kpi-icon kpi-blue"><i class="bi bi-envelope-paper"></i></div>
+          </div>
+          <div class="kpi-meta">Confirmed bookings awaiting reminder</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-xl-3">
+        <div class="rm-card kpi-card h-100">
+          <div class="d-flex align-items-start justify-content-between">
+            <div>
+              <div class="kpi-label">No Email / Opted Out</div>
+              <div class="kpi-value">{{ upcomingUnreachableCount }}</div>
+            </div>
+            <div class="kpi-icon kpi-amber"><i class="bi bi-envelope-slash"></i></div>
+          </div>
+          <div class="kpi-meta">Upcoming bookings skipped by email</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-xl-3">
+        <div class="rm-card kpi-card h-100">
+          <div class="d-flex align-items-start justify-content-between">
+            <div>
+              <div class="kpi-label">Auto-Reminders</div>
+              <div class="kpi-value fs-4 mt-1">{{ autoReminderLabel }}</div>
+            </div>
+            <div
+              class="kpi-icon"
+              [ngClass]="
+                notificationStatus?.enabled && notificationStatus?.smtpConfigured
+                  ? 'kpi-green'
+                  : 'kpi-red'
+              "
+            >
+              <i
+                class="bi"
+                [ngClass]="
+                  notificationStatus?.enabled && notificationStatus?.smtpConfigured
+                    ? 'bi-broadcast'
+                    : 'bi-envelope-exclamation'
+                "
+              ></i>
+            </div>
+          </div>
+          <div class="kpi-meta">{{ autoReminderMeta }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Main Content Grid -->
   <div class="row g-4">
     <!-- Upcoming Reservations -->

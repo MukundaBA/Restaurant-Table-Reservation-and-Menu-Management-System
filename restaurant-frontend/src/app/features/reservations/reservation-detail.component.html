@@ -17,6 +17,21 @@
     @if (reservation?.status === 'CONFIRMED') {
       <button
         type="button"
+        class="btn btn-outline-brand"
+        [disabled]="busy || !canSendReminder"
+        [title]="
+          customerOptedOut
+            ? 'Customer has opted out of email notifications'
+            : hasCustomerEmail
+              ? 'Send upcoming reservation reminder email'
+              : 'Add a customer email address to send reminders'
+        "
+        (click)="sendReminderEmail()"
+      >
+        <i class="bi bi-envelope-paper me-1"></i>Send Reminder
+      </button>
+      <button
+        type="button"
         class="btn btn-outline-danger"
         [disabled]="busy"
         (click)="cancelReservation()"
@@ -86,6 +101,30 @@
           <div class="col-12">
             <div class="small text-muted">Special request</div>
             <div class="fw-medium">{{ reservation.specialRequest || 'No special request' }}</div>
+          </div>
+          <div class="col-12 pt-2 border-top">
+            <div class="small text-muted mb-1">Upcoming reminder email</div>
+            @if (reservation.reminderSentAt) {
+              <span class="rm-badge rm-badge-success">
+                <i class="bi bi-envelope-check"></i>
+                Sent {{ reservation.reminderSentAt | date: 'medium' }}
+              </span>
+            } @else if (customerOptedOut) {
+              <span class="rm-badge rm-badge-neutral">
+                <i class="bi bi-envelope-slash"></i>
+                Customer opted out of emails
+              </span>
+            } @else if (!hasCustomerEmail) {
+              <span class="rm-badge rm-badge-warning">
+                <i class="bi bi-exclamation-triangle"></i>
+                No customer email on file
+              </span>
+            } @else {
+              <span class="rm-badge rm-badge-neutral">
+                <i class="bi bi-envelope"></i>
+                Not sent yet
+              </span>
+            }
           </div>
         </div>
       </div>

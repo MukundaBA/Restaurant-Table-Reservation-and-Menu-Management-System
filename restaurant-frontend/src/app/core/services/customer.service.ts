@@ -26,6 +26,7 @@ export class CustomerService {
       phone: customer.phone,
       email: customer.email || null,
       notes: customer.notes || null,
+      emailNotificationsEnabled: customer.emailNotificationsEnabled ?? true,
     });
   }
 
@@ -36,6 +37,7 @@ export class CustomerService {
       phone: customer.phone,
       email: customer.email || null,
       notes: customer.notes || null,
+      emailNotificationsEnabled: customer.emailNotificationsEnabled ?? true,
     });
   }
 

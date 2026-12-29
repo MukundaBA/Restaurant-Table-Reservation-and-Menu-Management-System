@@ -45,7 +45,12 @@ describe('DashboardComponent', () => {
       {
         reservationId: 2,
         reservationCode: 'R-2',
-        customer: { customerId: 1, customerName: 'Asha' },
+        customer: {
+          customerId: 1,
+          customerName: 'Asha',
+          email: 'asha@example.org',
+          emailNotificationsEnabled: true,
+        },
         diningTable: { tableId: 2, tableNumber: 2, sectionName: 'Main' },
         reservationDate: '2035-06-15',
         startTime: '18:00:00',
@@ -91,6 +96,14 @@ describe('DashboardComponent', () => {
       { customerId: 1, customerName: 'Asha', phone: '9876543210' },
     ]);
 
+    httpMock.expectOne(`${environment.apiBaseUrl}/reservations/notifications/status`).flush({
+      enabled: true,
+      smtpConfigured: true,
+      leadMinutes: 120,
+      checkIntervalMs: 60000,
+      fromAddress: 'no-reply@dineflow.local',
+    });
+
     expect(component.totalReservations).toBe(3);
     expect(component.todayReservations.length).toBe(1);
     expect(component.confirmedCount).toBe(1);
@@ -103,5 +116,9 @@ describe('DashboardComponent', () => {
     expect(component.activeCategoriesCount).toBe(1);
     expect(component.availableMenuItemsCount).toBe(1);
     expect(component.totalCustomers).toBe(1);
+    expect(component.remindersSentCount).toBe(0);
+    expect(component.upcomingUnsentCount).toBe(1);
+    expect(component.upcomingUnreachableCount).toBe(0);
+    expect(component.autoReminderLabel).toBe('Active');
   });
 });

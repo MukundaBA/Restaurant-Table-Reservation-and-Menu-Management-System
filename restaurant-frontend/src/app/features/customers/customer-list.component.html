@@ -77,7 +77,14 @@
                 <div class="small text-muted">ID #{{ customer.customerId }}</div>
               </td>
               <td class="text-nowrap">{{ customer.phone }}</td>
-              <td>{{ customer.email || '—' }}</td>
+              <td>
+                <div>{{ customer.email || '—' }}</div>
+                @if (customer.emailNotificationsEnabled === false) {
+                  <span class="small text-muted">
+                    <i class="bi bi-envelope-slash me-1"></i>Opted out
+                  </span>
+                }
+              </td>
               <td class="customer-list-truncated text-muted" [title]="customer.notes || ''">
                 {{ customer.notes || '—' }}
               </td>

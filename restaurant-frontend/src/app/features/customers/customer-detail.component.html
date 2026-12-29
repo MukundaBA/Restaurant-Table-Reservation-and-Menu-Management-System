@@ -45,6 +45,22 @@
           <dd>{{ customer.phone }}</dd>
           <dt class="small text-muted">Email</dt>
           <dd>{{ customer.email || 'Not provided' }}</dd>
+          <dt class="small text-muted">Email Notifications</dt>
+          <dd>
+            @if (customer.emailNotificationsEnabled === false) {
+              <span class="rm-badge rm-badge-neutral">
+                <i class="bi bi-envelope-slash"></i>Opted out
+              </span>
+            } @else if (!customer.email) {
+              <span class="rm-badge rm-badge-warning">
+                <i class="bi bi-exclamation-triangle"></i>No email on file
+              </span>
+            } @else {
+              <span class="rm-badge rm-badge-success">
+                <i class="bi bi-envelope-check"></i>Enabled
+              </span>
+            }
+          </dd>
           <dt class="small text-muted">Notes</dt>
           <dd class="mb-0 text-secondary">{{ customer.notes || 'No notes recorded.' }}</dd>
         </dl>

@@ -14,6 +14,15 @@ export interface Reservation {
   guestCount: number;
   status?: ReservationStatus;
   specialRequest?: string | null;
+  reminderSentAt?: string | null;
+}
+
+export interface NotificationStatus {
+  enabled: boolean;
+  smtpConfigured: boolean;
+  leadMinutes: number;
+  checkIntervalMs: number;
+  fromAddress: string;
 }
 
 export interface AvailabilityQuery {

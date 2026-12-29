@@ -21,6 +21,37 @@
   </div>
 </div>
 
+@if (notificationStatus) {
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 px-3 py-2 rounded border bg-white small">
+    <div class="d-flex align-items-center gap-2">
+      <i
+        class="bi"
+        [ngClass]="
+          notificationStatus.enabled && notificationStatus.smtpConfigured
+            ? 'bi-envelope-check-fill text-success'
+            : 'bi-envelope-exclamation text-warning'
+        "
+      ></i>
+      @if (notificationStatus.enabled && notificationStatus.smtpConfigured) {
+        <span>
+          Auto reminder emails are <strong>active</strong> — sent
+          {{ notificationStatus.leadMinutes }} minutes before confirmed bookings.
+        </span>
+      } @else if (!notificationStatus.smtpConfigured) {
+        <span>
+          Email reminders are <strong>not configured</strong> (set <code>MAIL_HOST</code>,
+          <code>MAIL_USERNAME</code>, and <code>MAIL_PASSWORD</code> on the backend).
+        </span>
+      } @else {
+        <span>
+          Scheduled reminder emails are <strong>paused</strong> (set
+          <code>NOTIFICATIONS_ENABLED=true</code> to turn on automatic reminders).
+        </span>
+      }
+    </div>
+  </div>
+}
+
 <app-error-banner
   title="Failed to load reservations"
   [message]="errorMessage"
@@ -143,7 +174,17 @@
                 }}
               </td>
               <td class="text-center">{{ reservation.guestCount }}</td>
-              <td><app-status-badge [status]="reservation.status"></app-status-badge></td>
+              <td>
+                <app-status-badge [status]="reservation.status"></app-status-badge>
+                @if (reservation.reminderSentAt) {
+                  <div
+                    class="small text-success mt-1"
+                    [title]="'Reminder sent ' + (reservation.reminderSentAt | date: 'medium')"
+                  >
+                    <i class="bi bi-envelope-check me-1"></i>Reminder sent
+                  </div>
+                }
+              </td>
               <td class="text-end text-nowrap">
                 <a
                   [routerLink]="['/reservations', reservation.reservationId]"
@@ -164,6 +205,26 @@
                   </a>
                 }
                 @if (reservation.status === 'CONFIRMED') {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-light border me-1"
+                    [title]="
+                      reservation.customer.emailNotificationsEnabled === false
+                        ? 'Customer opted out of email notifications'
+                        : reservation.customer.email
+                          ? 'Send reminder email to ' + reservation.customer.email
+                          : 'Customer has no email on file'
+                    "
+                    aria-label="Send reminder email"
+                    [disabled]="
+                      busyId === reservation.reservationId ||
+                      !reservation.customer.email ||
+                      reservation.customer.emailNotificationsEnabled === false
+                    "
+                    (click)="sendReminderEmail(reservation)"
+                  >
+                    <i class="bi bi-envelope text-primary"></i>
+                  </button>
                   <button
                     type="button"
                     class="btn btn-sm btn-light border me-1"

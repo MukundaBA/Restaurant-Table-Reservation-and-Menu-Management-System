@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { DiningTable } from '../models/dining-table.model';
-import { AvailabilityQuery, Reservation } from '../models/reservation.model';
+import { AvailabilityQuery, NotificationStatus, Reservation } from '../models/reservation.model';
 
 @Injectable({
   providedIn: 'root',
@@ -66,6 +66,14 @@ export class ReservationService {
 
   checkIn(id: number): Observable<Reservation> {
     return this.http.post<Reservation>(`${this.baseUrl}/${id}/check-in`, null);
+  }
+
+  sendReminder(id: number): Observable<Reservation> {
+    return this.http.post<Reservation>(`${this.baseUrl}/${id}/send-reminder`, null);
+  }
+
+  getNotificationStatus(): Observable<NotificationStatus> {
+    return this.http.get<NotificationStatus>(`${this.baseUrl}/notifications/status`);
   }
 
   checkAvailability(query: AvailabilityQuery): Observable<DiningTable[]> {

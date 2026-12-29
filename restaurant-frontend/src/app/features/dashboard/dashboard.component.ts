@@ -1,10 +1,10 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { Customer } from '../../core/models/customer.model';
 import { DiningTable } from '../../core/models/dining-table.model';
 import { MenuCategory } from '../../core/models/menu-category.model';
 import { MenuItem } from '../../core/models/menu-item.model';
-import { Reservation } from '../../core/models/reservation.model';
+import { NotificationStatus, Reservation } from '../../core/models/reservation.model';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { CustomerService } from '../../core/services/customer.service';
 import { DiningTableService } from '../../core/services/dining-table.service';
@@ -63,6 +63,13 @@ export class DashboardComponent implements OnInit {
   availableMenuItemsCount = 0;
   totalCustomers = 0;
 
+  // Email notification KPI metrics
+  notificationStatus: NotificationStatus | null = null;
+  remindersSentCount = 0;
+  remindersSentTodayCount = 0;
+  upcomingUnsentCount = 0;
+  upcomingUnreachableCount = 0;
+
   // Action lists
   upcomingReservations: Reservation[] = [];
   overdueReservations: Reservation[] = [];
@@ -92,13 +99,17 @@ export class DashboardComponent implements OnInit {
       categories: this.categoryService.getAll(),
       menuItems: this.menuItemService.getAll(),
       customers: this.customerService.getAll(),
+      notificationStatus: this.reservationService
+        .getNotificationStatus()
+        .pipe(catchError(() => of(null))),
     }).subscribe({
-      next: ({ reservations, tables, categories, menuItems, customers }) => {
+      next: ({ reservations, tables, categories, menuItems, customers, notificationStatus }) => {
         this.reservations = reservations;
         this.tables = [...tables].sort((a, b) => a.tableNumber - b.tableNumber);
         this.categories = categories;
         this.menuItems = menuItems;
         this.customers = customers;
+        this.notificationStatus = notificationStatus;
         this.computeMetrics();
         this.lastUpdated = new Date();
         this.loading = false;
@@ -248,5 +259,48 @@ export class DashboardComponent implements OnInit {
       (i) => (i.availabilityStatus || '').toUpperCase() === 'AVAILABLE',
     ).length;
     this.totalCustomers = this.customers.length;
+
+    // Email notification KPI counts
+    this.remindersSentCount = this.reservations.filter((r) => !!r.reminderSentAt).length;
+    this.remindersSentTodayCount = this.reservations.filter(
+      (r) => !!r.reminderSentAt && r.reminderSentAt.startsWith(todayIso),
+    ).length;
+
+    const futureConfirmed = this.reservations.filter(
+      (r) =>
+        r.status === 'CONFIRMED' &&
+        parseLocalDateTime(r.reservationDate, r.startTime).getTime() >= now.getTime(),
+    );
+    this.upcomingUnsentCount = futureConfirmed.filter(
+      (r) =>
+        !r.reminderSentAt &&
+        !!r.customer?.email?.trim() &&
+        r.customer.emailNotificationsEnabled !== false,
+    ).length;
+    this.upcomingUnreachableCount = futureConfirmed.filter(
+      (r) => !r.customer?.email?.trim() || r.customer.emailNotificationsEnabled === false,
+    ).length;
+  }
+
+  get autoReminderLabel(): string {
+    if (!this.notificationStatus) {
+      return 'Unknown';
+    }
+    if (!this.notificationStatus.smtpConfigured) {
+      return 'SMTP Unset';
+    }
+    return this.notificationStatus.enabled ? 'Active' : 'Paused';
+  }
+
+  get autoReminderMeta(): string {
+    if (!this.notificationStatus) {
+      return 'Notification status unavailable';
+    }
+    if (!this.notificationStatus.smtpConfigured) {
+      return 'Configure MAIL_HOST env vars';
+    }
+    return this.notificationStatus.enabled
+      ? `Sends ${this.notificationStatus.leadMinutes} min before start`
+      : 'Set NOTIFICATIONS_ENABLED=true';
   }
 }

@@ -86,4 +86,29 @@ describe('ReservationService', () => {
     expect(request.request.method).toBe('GET');
     request.flush([]);
   });
+
+  it('sends upcoming reminder emails through the dedicated reminder endpoint', () => {
+    service.sendReminder(21).subscribe();
+
+    const request = httpMock.expectOne(`${environment.apiBaseUrl}/reservations/21/send-reminder`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toBeNull();
+    request.flush({ reservationId: 21, status: 'CONFIRMED', reminderSentAt: '2026-12-30T10:00:00' });
+  });
+
+  it('fetches email notification configuration status', () => {
+    service.getNotificationStatus().subscribe();
+
+    const request = httpMock.expectOne(
+      `${environment.apiBaseUrl}/reservations/notifications/status`,
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush({
+      enabled: false,
+      smtpConfigured: false,
+      leadMinutes: 120,
+      checkIntervalMs: 60000,
+      fromAddress: 'no-reply@dineflow.local',
+    });
+  });
 });

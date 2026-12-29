@@ -117,4 +117,63 @@ export class ReservationDetailComponent implements OnInit {
       this.router.navigate(['/reservations', this.reservation.reservationId, 'edit']);
     }
   }
+
+  get hasCustomerEmail(): boolean {
+    return !!this.reservation?.customer?.email?.trim();
+  }
+
+  get customerOptedOut(): boolean {
+    return this.reservation?.customer?.emailNotificationsEnabled === false;
+  }
+
+  get canSendReminder(): boolean {
+    return this.hasCustomerEmail && !this.customerOptedOut;
+  }
+
+  async sendReminderEmail(): Promise<void> {
+    const reservation = this.reservation;
+    if (!reservation?.reservationId || reservation.status !== 'CONFIRMED') {
+      return;
+    }
+    const email = reservation.customer.email?.trim();
+    if (!email) {
+      this.notification.warning(
+        'Add an email address to this customer profile before sending a reminder.',
+        'Email Missing',
+      );
+      return;
+    }
+    if (this.customerOptedOut) {
+      this.notification.warning(
+        'This customer has opted out of email notifications.',
+        'Opted Out',
+      );
+      return;
+    }
+
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Send Reminder Email',
+      message: `Send an upcoming reservation reminder for ${reservation.reservationCode || `#${reservation.reservationId}`} to ${email}?`,
+      confirmLabel: 'Send email',
+      variant: 'primary',
+    });
+    if (!confirmed) {
+      return;
+    }
+
+    this.busy = true;
+    this.reservationService.sendReminder(reservation.reservationId).subscribe({
+      next: (updated) => {
+        this.reservation = updated;
+        this.busy = false;
+        this.cdr.markForCheck();
+        this.notification.success(`Reminder email sent to ${email}.`);
+      },
+      error: (error) => {
+        this.busy = false;
+        this.cdr.markForCheck();
+        this.notification.error(parseApiError(error).message, 'Unable to Send Reminder');
+      },
+    });
+  }
 }

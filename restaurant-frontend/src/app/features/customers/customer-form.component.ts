@@ -36,6 +36,7 @@ export class CustomerFormComponent implements OnInit {
       ],
       email: ['', [Validators.maxLength(254), Validators.pattern(CUSTOMER_EMAIL_REGEX)]],
       notes: ['', [Validators.maxLength(500)]],
+      emailNotificationsEnabled: [true],
     });
   }
 
@@ -58,6 +59,7 @@ export class CustomerFormComponent implements OnInit {
           phone: customer.phone,
           email: customer.email ?? '',
           notes: customer.notes ?? '',
+          emailNotificationsEnabled: customer.emailNotificationsEnabled ?? true,
         });
         this.loading = false;
         this.cdr.markForCheck();
@@ -84,6 +86,7 @@ export class CustomerFormComponent implements OnInit {
       phone: String(raw.phone).trim(),
       email: String(raw.email ?? '').trim() || null,
       notes: String(raw.notes ?? '').trim() || null,
+      emailNotificationsEnabled: Boolean(raw.emailNotificationsEnabled),
     };
 
     this.submitting = true;

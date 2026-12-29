@@ -48,4 +48,15 @@ public interface ReservationRepository extends JpaRepository<Reservation, Intege
             """ + ACTIVE_OVERLAP + " and r.diningTable = t) order by t.tableNumber")
     List<DiningTable> findAvailableTables(LocalDate date, LocalTime startTime, LocalTime endTime,
                                           Integer guestCount, String tableStatus);
+
+    @Query("""
+            select r from Reservation r
+            where r.status = 'CONFIRMED'
+              and r.reminderSentAt is null
+              and r.customer.emailNotificationsEnabled = true
+              and r.customer.email is not null
+              and trim(r.customer.email) <> ''
+              and r.reservationDate between :startDate and :endDate
+            """)
+    List<Reservation> findPendingReminderCandidates(LocalDate startDate, LocalDate endDate);
 }

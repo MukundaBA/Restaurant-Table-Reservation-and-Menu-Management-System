@@ -1,6 +1,7 @@
 package com.bmsce.restaurantreservation.entity;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import jakarta.persistence.Column;
@@ -68,6 +69,9 @@ public class Reservation {
     @Size(max = 500, message = "Special request cannot exceed 500 characters")
     @Column(name = "special_request", length = 500)
     private String specialRequest;
+
+    @Column(name = "reminder_sent_at")
+    private LocalDateTime reminderSentAt;
 
     public Reservation() {
     }
@@ -164,5 +168,13 @@ public class Reservation {
 
     public void setSpecialRequest(String specialRequest) {
         this.specialRequest = specialRequest;
+    }
+
+    public LocalDateTime getReminderSentAt() {
+        return reminderSentAt;
+    }
+
+    public void setReminderSentAt(LocalDateTime reminderSentAt) {
+        this.reminderSentAt = reminderSentAt;
     }
 }

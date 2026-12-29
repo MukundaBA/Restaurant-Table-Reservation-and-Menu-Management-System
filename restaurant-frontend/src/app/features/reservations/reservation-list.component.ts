@@ -1,5 +1,9 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
-import { Reservation, ReservationStatus } from '../../core/models/reservation.model';
+import {
+  NotificationStatus,
+  Reservation,
+  ReservationStatus,
+} from '../../core/models/reservation.model';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ReservationService } from '../../core/services/reservation.service';
@@ -18,6 +22,7 @@ export class ReservationListComponent implements OnInit {
   busyId: number | null = null;
   errorMessage = '';
   reservations: Reservation[] = [];
+  notificationStatus: NotificationStatus | null = null;
   searchTerm = '';
   statusFilter: ReservationStatusFilter = 'ALL';
   dateFilter = '';
@@ -32,6 +37,20 @@ export class ReservationListComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadReservations();
+    this.loadNotificationStatus();
+  }
+
+  loadNotificationStatus(): void {
+    this.reservationService.getNotificationStatus().subscribe({
+      next: (status) => {
+        this.notificationStatus = status;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.notificationStatus = null;
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   loadReservations(): void {
@@ -146,6 +165,53 @@ export class ReservationListComponent implements OnInit {
       },
       error: (error) => {
         this.notification.error(parseApiError(error).message, 'Unable to Check In');
+        this.busyId = null;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  async sendReminderEmail(reservation: Reservation): Promise<void> {
+    const id = reservation.reservationId;
+    if (!id || reservation.status !== 'CONFIRMED') {
+      return;
+    }
+    const email = reservation.customer.email?.trim();
+    if (!email) {
+      this.notification.warning(
+        'Add an email address to this customer profile before sending a reminder.',
+        'Email Missing',
+      );
+      return;
+    }
+    if (reservation.customer.emailNotificationsEnabled === false) {
+      this.notification.warning(
+        'This customer has opted out of email notifications.',
+        'Opted Out',
+      );
+      return;
+    }
+
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Send Reminder Email',
+      message: `Send an upcoming reservation reminder for ${reservation.reservationCode || `#${id}`} to ${email}?`,
+      confirmLabel: 'Send email',
+      variant: 'primary',
+    });
+    if (!confirmed) {
+      return;
+    }
+
+    this.busyId = id;
+    this.reservationService.sendReminder(id).subscribe({
+      next: () => {
+        this.notification.success(`Reminder email sent to ${email}.`);
+        this.busyId = null;
+        this.cdr.markForCheck();
+        this.loadReservations();
+      },
+      error: (error) => {
+        this.notification.error(parseApiError(error).message, 'Unable to Send Reminder');
         this.busyId = null;
         this.cdr.markForCheck();
       },

@@ -4,6 +4,7 @@ export interface Customer {
   phone: string;
   email?: string | null;
   notes?: string | null;
+  emailNotificationsEnabled?: boolean;
 }
 
 export const CUSTOMER_PHONE_REGEX = /^[+]?[0-9](?:[ -]?[0-9]){6,14}$/;

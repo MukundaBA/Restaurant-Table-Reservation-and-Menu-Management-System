@@ -38,6 +38,9 @@ public class CustomerService {
             throw new InvalidRequestException("customerId", "New customers must not have an ID");
         }
         validate(customer);
+        if (customer.getEmailNotificationsEnabled() == null) {
+            customer.setEmailNotificationsEnabled(Boolean.TRUE);
+        }
         return customerRepository.save(customer);
     }
 
@@ -59,6 +62,9 @@ public class CustomerService {
         existing.setPhone(customer.getPhone());
         existing.setEmail(customer.getEmail());
         existing.setNotes(customer.getNotes());
+        if (customer.getEmailNotificationsEnabled() != null) {
+            existing.setEmailNotificationsEnabled(customer.getEmailNotificationsEnabled());
+        }
         return customerRepository.save(existing);
     }
 
